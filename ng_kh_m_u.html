@@ -1,0 +1,2380 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ngủ Đủ, Khám Đều</title>
+  <meta name="description" content="Ghi giấc ngủ mỗi sáng. Nhớ khám sức khỏe mỗi năm. Ứng dụng theo dõi giấc ngủ và nhắc lịch khám sức khỏe định kỳ cho sinh viên Việt Nam (SDG 3).">
+
+  <!-- Open Graph cho xem trước khi chia sẻ link -->
+  <meta property="og:title" content="Ngủ Đủ, Khám Đều – Sleep Well, Check Often">
+  <meta property="og:description" content="Ghi giấc ngủ mỗi sáng. Nhớ khám sức khỏe mỗi năm. Công cụ miễn phí, chạy offline, dữ liệu lưu riêng trên thiết bị của bạn.">
+  <meta property="og:type" content="website">
+
+  <!-- Favicon emoji 🌙 dạng SVG data URI -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+
+  <style>
+    /* ==========================================================================
+       1. BIẾN MÀU SẮC & CHỦ ĐỀ ("Đêm yên tĩnh" - Sáng & Tối tự động)
+       ========================================================================== */
+    :root {
+      --bg: #f3f4fa;
+      --surface: #ffffff;
+      --surface-2: #f8f9fd;
+      --ink: #161b36;
+      --muted: #555d82;
+      --line: #dcdff0;
+      --dusk: #2c3a78;
+      --dusk-soft: rgba(44, 58, 120, 0.08);
+      --dusk-ink: #ffffff;
+      --warm: #b8650f;
+      --warm-bg: #fdf1e0;
+      --good: #1f7a58;
+      --good-bg: #e7f6ef;
+      --bad: #b8392f;
+      --bad-bg: #fcebe9;
+      --amber: #c98a1b;
+      --head: #1b2352;
+      --head-ink: #f1f3ff;
+      --shadow: 0 8px 24px rgba(22, 27, 54, 0.07);
+      --shadow-card: 0 14px 32px rgba(22, 27, 54, 0.11);
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1226;
+        --surface: #181d3a;
+        --surface-2: #1f2547;
+        --ink: #eceffc;
+        --muted: #a2a9cf;
+        --line: #2a3160;
+        --dusk: #9aaaff;
+        --dusk-soft: rgba(154, 170, 255, 0.14);
+        --dusk-ink: #0f1226;
+        --warm: #f0a550;
+        --warm-bg: #2b2214;
+        --good: #5fcf9f;
+        --good-bg: rgba(95, 207, 159, 0.14);
+        --bad: #ff7d73;
+        --bad-bg: rgba(255, 125, 115, 0.14);
+        --amber: #f0b955;
+        --head: #0a0d22;
+        --head-ink: #eceffc;
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        --shadow-card: 0 16px 36px rgba(0, 0, 0, 0.45);
+        color-scheme: dark;
+      }
+    }
+
+    /* ==========================================================================
+       2. RESET & BỐ CỤC TỔNG THỂ
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+
+    @media (min-width: 768px) {
+      body {
+        padding-bottom: 0;
+      }
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .scale input:focus-visible + label,
+    .yn input:focus-visible + label,
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       3. HEADER & NÚT CHUYỂN NGÔN NGỮ
+       ========================================================================== */
+    header {
+      background: var(--head);
+      color: var(--head-ink);
+      padding-top: calc(14px + env(safe-area-inset-top, 0px));
+      padding-bottom: 16px;
+    }
+
+    .head-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .moon {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font: 700 1.35rem/1.15 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      opacity: 0.82;
+      line-height: 1.3;
+    }
+
+    .lang {
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+
+    .lang button {
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .lang button:first-child {
+      border-radius: 8px 0 0 8px;
+    }
+
+    .lang button:last-child {
+      border-radius: 0 8px 8px 0;
+      border-left: 0;
+    }
+
+    .lang button[aria-pressed="true"] {
+      background: var(--head-ink);
+      color: var(--head);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       4. KHUNG MENU ĐIỀU HƯỚNG (Bottom Bar Mobile / Top Bar Desktop)
+       ========================================================================== */
+    .nav-shell {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      box-shadow: 0 -4px 20px rgba(22, 27, 54, 0.08);
+    }
+
+    .nav-list {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 4px 4px;
+      gap: 2px;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 8px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: color 0.15s, background 0.15s;
+      min-width: 0;
+    }
+
+    .nav-ico {
+      font-size: 19px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .nav-btn span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .nav-btn[aria-current="page"] {
+      color: var(--dusk);
+      background: var(--dusk-soft);
+      font-weight: 700;
+    }
+
+    @media (min-width: 768px) {
+      .nav-shell {
+        position: sticky;
+        top: 0;
+        bottom: auto;
+        border-top: 0;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 0;
+        box-shadow: 0 2px 12px rgba(22, 27, 54, 0.04);
+      }
+
+      .nav-list {
+        padding: 8px 16px;
+        gap: 6px;
+      }
+
+      .nav-btn {
+        flex-direction: row;
+        font-size: 14px;
+        padding: 9px 10px;
+        gap: 7px;
+      }
+
+      .nav-ico {
+        font-size: 16px;
+      }
+    }
+
+    /* ==========================================================================
+       5. KHUNG TRANG TÍNH NĂNG & HIỆU ỨNG CHUYỂN TRANG
+       ========================================================================== */
+    main {
+      flex: 1;
+      padding: 20px 0 16px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .page.active {
+        animation: pageIn 0.22s ease-out;
+      }
+      @keyframes pageIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card + .card {
+      margin-top: 16px;
+    }
+
+    h2 {
+      font: 700 1.3rem/1.25 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      margin: 0 0 12px;
+    }
+
+    label, legend {
+      font-size: 14px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 5px;
+      padding: 0;
+      font-weight: 500;
+    }
+
+    input[type="date"],
+    input[type="time"],
+    select {
+      font: inherit;
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    fieldset {
+      border: 0;
+      margin: 0 0 14px;
+      padding: 0;
+    }
+
+    .sm {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    /* ==========================================================================
+       6. THÀNH PHẦN CHUNG (Badge, Nút, Radio, Thông báo)
+       ========================================================================== */
+    .streak-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--dusk-soft);
+      color: var(--ink);
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .dur-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .dur-box b {
+      color: var(--dusk);
+      font-size: 1.1rem;
+    }
+
+    .scale {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .scale input,
+    .yn input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .scale label {
+      margin: 0;
+      text-align: center;
+      padding: 10px 4px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 600;
+      user-select: none;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .scale .q-ico {
+      font-size: 22px;
+      line-height: 1.1;
+    }
+
+    .scale .q-num {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .scale input:checked + label {
+      background: var(--dusk);
+      color: var(--dusk-ink);
+      border-color: var(--dusk);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .scale input:checked + label {
+        animation: popBounce 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      @keyframes popBounce {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.08); }
+        100% { transform: scale(1); }
+      }
+    }
+
+    .ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .btn {
+      font: inherit;
+      font-weight: 600;
+      background: var(--dusk);
+      color: var(--dusk-ink);
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      cursor: pointer;
+      width: 100%;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      width: auto;
+      font-weight: 500;
+      padding: 8px 14px;
+      font-size: 14px;
+    }
+
+    .btn.ghost.confirming {
+      border-color: var(--bad);
+      color: var(--bad);
+      font-weight: 600;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .msg {
+      min-height: 1.4em;
+      margin: 10px 0 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--good);
+    }
+
+    .msg.err {
+      color: var(--bad);
+    }
+
+    .note {
+      margin: 0;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--bg);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .note.warm {
+      background: var(--warm-bg);
+      color: var(--ink);
+      border-left: 4px solid var(--warm);
+    }
+
+    .status {
+      font-weight: 600;
+    }
+
+    .status.over {
+      color: var(--bad);
+      background: var(--bad-bg);
+      border-left: 4px solid var(--bad);
+    }
+
+    .status.soon {
+      color: var(--warm);
+      background: var(--warm-bg);
+      border-left: 4px solid var(--warm);
+    }
+
+    .status.ok {
+      color: var(--good);
+      background: var(--good-bg);
+      border-left: 4px solid var(--good);
+    }
+
+    /* ==========================================================================
+       7. TRANG 2: BIỂU ĐỒ 7 NGÀY & CHỈ SỐ TÓM TẮT
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-ico {
+      font-size: 20px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font: 700 1.25rem/1.2 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      color: var(--dusk);
+    }
+
+    .kpi-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .chart {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      height: 185px;
+      align-items: end;
+      margin: 10px 0 12px;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .col-val {
+      font-weight: 600;
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    .track {
+      width: 100%;
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      margin: 4px 0;
+    }
+
+    .fill {
+      width: 100%;
+      border-radius: 6px 6px 0 0;
+      background: var(--line);
+      min-height: 4px;
+    }
+
+    .fill.g { background: var(--good); }
+    .fill.a { background: var(--amber); }
+    .fill.b { background: var(--bad); }
+
+    .track::after {
+      content: "";
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      bottom: 70%;
+      border-top: 2px dashed var(--muted);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .fill { transition: height 0.35s ease; }
+    }
+
+    .share {
+      margin-top: 14px;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--surface-2);
+    }
+
+    .share .txt {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .share-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .share .btn {
+      width: auto;
+      padding: 9px 16px;
+    }
+
+    /* ==========================================================================
+       8. TRANG 3: QUIZ LÁ BÀI LẬT 3D & SWIPE TRÁI/PHẢI
+       ========================================================================== */
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--dusk-soft);
+      color: var(--ink);
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--dusk);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .deck-stage {
+      position: relative;
+      perspective: 1100px;
+      min-height: 360px;
+      margin-bottom: 16px;
+      touch-action: pan-y;
+    }
+
+    .deck-ghost {
+      position: absolute;
+      inset: 10px 10px -8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      opacity: 0.65;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .flashcard {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      min-height: 350px;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      cursor: default;
+      user-select: none;
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+      cursor: grab;
+    }
+
+    .flashcard.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+
+    .flashcard.fly-left {
+      transition: transform 0.32s ease-in, opacity 0.28s ease-in;
+      transform: translateX(-130%) rotate(-14deg) rotateY(180deg);
+      opacity: 0;
+    }
+
+    .flashcard.fly-right {
+      transition: transform 0.32s ease-in, opacity 0.28s ease-in;
+      transform: translateX(130%) rotate(14deg) rotateY(180deg);
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flashcard { transition: none; }
+      .flashcard.fly-left, .flashcard.fly-right { transition: none; }
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .face.back {
+      transform: rotateY(180deg);
+    }
+
+    .card-kicker {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--dusk);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-topic-emoji {
+      font-size: 32px;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .card-q {
+      font: 700 1.2rem/1.4 "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      margin: 0 0 20px;
+      color: var(--ink);
+    }
+
+    .tf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .tf-btn {
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 15px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .tf-btn:hover {
+      border-color: var(--dusk);
+      background: var(--dusk-soft);
+    }
+
+    .tf-btn:active {
+      transform: scale(0.98);
+    }
+
+    .res-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      width: fit-content;
+      margin-bottom: 12px;
+    }
+
+    .res-badge.ok {
+      background: var(--good-bg);
+      color: var(--good);
+    }
+
+    .res-badge.bad {
+      background: var(--bad-bg);
+      color: var(--bad);
+    }
+
+    .card-exp {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+
+    .source-box {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .source-lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .source-links {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--dusk);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .source-link:hover {
+      text-decoration: underline;
+    }
+
+    .swipe-hint {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    .deck-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .quiz-summary-list {
+      display: grid;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .sum-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .sum-item strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .sum-item .ok-txt { color: var(--good); }
+    .sum-item .bad-txt { color: var(--bad); }
+
+    /* ==========================================================================
+       9. TRANG 4: TỰ KIỂM TRA GIẤC NGỦ
+       ========================================================================== */
+    .q {
+      border-top: 1px solid var(--line);
+      padding: 14px 0;
+    }
+
+    .q:first-of-type {
+      border-top: 0;
+      padding-top: 4px;
+    }
+
+    .q p {
+      margin: 0 0 10px;
+      font-weight: 500;
+    }
+
+    .yn {
+      display: flex;
+      gap: 8px;
+    }
+
+    .yn label {
+      margin: 0;
+      padding: 7px 20px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+      color: var(--ink);
+      background: var(--bg);
+      user-select: none;
+      font-weight: 500;
+    }
+
+    .yn input:checked + label {
+      background: var(--dusk);
+      color: var(--dusk-ink);
+      border-color: var(--dusk);
+    }
+
+    /* ==========================================================================
+       10. FOOTER
+       ========================================================================== */
+    footer {
+      padding: 16px 0 28px;
+      font-size: 13.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      margin-top: 12px;
+    }
+
+    footer p {
+      margin: 0 0 8px;
+    }
+
+    .foot-actions {
+      margin-top: 12px;
+    }
+
+    @media (max-width: 400px) {
+      .row { grid-template-columns: 1fr; }
+      .chart { gap: 4px; }
+      .brand-text h1 { font-size: 1.15rem; }
+      .deck-stage { min-height: 390px; }
+      .flashcard { min-height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header>
+    <div class="wrap head-bar">
+      <div class="brand">
+        <svg class="moon" viewBox="0 0 34 34" aria-hidden="true">
+          <path d="M23 4a14 14 0 1 0 7 22A12 12 0 0 1 23 4z" fill="#f4c26b"/>
+        </svg>
+        <div class="brand-text">
+          <h1 data-i="title">Ngủ Đủ, Khám Đều</h1>
+          <p data-i="sub">Ghi giấc ngủ mỗi sáng. Nhớ khám sức khỏe mỗi năm. 🌙✨</p>
+        </div>
+      </div>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-l="vi" aria-pressed="true">Tiếng Việt</button>
+        <button type="button" data-l="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KHUNG MENU ĐIỀU HƯỚNG (Top bar trên Desktop, Bottom bar trên Mobile) -->
+  <nav class="nav-shell" aria-label="Main navigation">
+    <div class="nav-list">
+      <button type="button" class="nav-btn" data-page="log" aria-current="page">
+        <span class="nav-ico" aria-hidden="true">🌙</span>
+        <span data-i="navLog">Nhật ký</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-page="stats">
+        <span class="nav-ico" aria-hidden="true">📊</span>
+        <span data-i="navStats">7 ngày</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-page="quiz">
+        <span class="nav-ico" aria-hidden="true">🃏</span>
+        <span data-i="navQuiz">Quiz bài</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-page="check">
+        <span class="nav-ico" aria-hidden="true">🩺</span>
+        <span data-i="navCheck">Tự kiểm tra</span>
+      </button>
+
+      <button type="button" class="nav-btn" data-page="checkup">
+        <span class="nav-ico" aria-hidden="true">🏥</span>
+        <span data-i="navCu">Khám định kỳ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- NỘI DUNG CHÍNH: 5 TRANG ĐỘC LẬP -->
+  <main class="wrap">
+    <!-- ==================== TRANG 1: NHẬT KÝ NGỦ ==================== -->
+    <section id="page-log" class="page active" aria-labelledby="h-log">
+      <div class="card">
+        <h2 id="h-log" data-i="logH"></h2>
+
+        <div class="streak-badge">
+          <span aria-hidden="true" style="font-size:20px;line-height:1">🔥</span>
+          <span id="streak"></span>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="d" data-i="date"></label>
+            <input type="date" id="d">
+          </div>
+          <div></div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="bed" data-i="bed"></label>
+            <input type="time" id="bed" value="23:00">
+          </div>
+          <div>
+            <label for="wake" data-i="wake"></label>
+            <input type="time" id="wake" value="07:00">
+          </div>
+        </div>
+
+        <div class="dur-box" id="dur"></div>
+
+        <fieldset>
+          <legend data-i="qual"></legend>
+          <div class="scale" id="scale"></div>
+          <div class="ends">
+            <span data-i="q1"></span>
+            <span data-i="q5"></span>
+          </div>
+        </fieldset>
+
+        <button class="btn" type="button" id="save" data-i="save"></button>
+        <p class="msg" id="msg" role="status"></p>
+        <p class="note" id="insight" role="status" style="margin-top:12px" hidden></p>
+      </div>
+    </section>
+
+    <!-- ==================== TRANG 2: BIỂU ĐỒ 7 NGÀY ==================== -->
+    <section id="page-stats" class="page" aria-labelledby="h-week">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-ico" aria-hidden="true">😴</div>
+          <div class="kpi-val" id="kpiAvg">—</div>
+          <div class="kpi-lbl" data-i="kpiAvg"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ico" aria-hidden="true">📅</div>
+          <div class="kpi-val" id="kpiDays">0/7</div>
+          <div class="kpi-lbl" data-i="kpiDays"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-ico" aria-hidden="true">🔥</div>
+          <div class="kpi-val" id="kpiStreak">0</div>
+          <div class="kpi-lbl" data-i="kpiStreak"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="h-week" data-i="weekH"></h2>
+        <div class="chart" id="chart"></div>
+        <p class="sm" id="legend"></p>
+        <p class="note" id="weekNote"></p>
+
+        <div class="share">
+          <p class="sm" style="margin:0 0 6px;font-weight:600" data-i="shareH"></p>
+          <p class="txt" id="shareTxt"></p>
+          <div class="share-actions">
+            <button class="btn" type="button" id="copy" data-i="copy"></button>
+            <span id="copyMsg" class="msg" role="status" style="margin:0"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRANG 3: QUIZ THẺ LẬT 3D & SWIPE ==================== -->
+    <section id="page-quiz" class="page" aria-labelledby="h-quiz">
+      <div class="card">
+        <div class="quiz-top">
+          <h2 id="h-quiz" style="margin:0" data-i="quizH"></h2>
+          <div class="score-pill" id="quizSt"></div>
+        </div>
+        <p class="sm" data-i="quizNote"></p>
+
+        <div class="progress-bar" aria-hidden="true">
+          <div class="progress-fill" id="quizProg"></div>
+        </div>
+
+        <!-- Vùng chơi lá bài -->
+        <div id="quizPlay">
+          <div class="deck-stage" id="deckStage">
+            <div class="deck-ghost" id="deckGhost"></div>
+            <div class="flashcard" id="flashcard">
+              <!-- MẶT TRƯỚC -->
+              <div class="face front">
+                <div>
+                  <div class="card-kicker" id="cardNum"></div>
+                  <div class="card-topic-emoji" id="cardEmoji" aria-hidden="true"></div>
+                  <p class="card-q" id="cardQ"></p>
+                </div>
+                <div class="tf-grid">
+                  <button type="button" class="tf-btn" id="btnTrue" data-i="tr"></button>
+                  <button type="button" class="tf-btn" id="btnFalse" data-i="fa"></button>
+                </div>
+              </div>
+
+              <!-- MẶT SAU -->
+              <div class="face back">
+                <div>
+                  <div class="res-badge" id="cardBadge"></div>
+                  <p class="card-exp" id="cardExp"></p>
+                  <div class="source-box">
+                    <div class="source-lbl" data-i="sourceLbl"></div>
+                    <div class="source-links" id="cardLinks"></div>
+                  </div>
+                </div>
+                <div class="swipe-hint" data-i="swipeHint"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="deck-controls">
+            <button type="button" class="btn secondary" id="quizPrev" data-i="prevCard"></button>
+            <button type="button" class="btn" id="quizNext" data-i="nextCard"></button>
+          </div>
+        </div>
+
+        <!-- Màn hình tổng kết Quiz -->
+        <div id="quizSummary" hidden>
+          <div class="note" id="quizSumHead" role="status"></div>
+          <div class="quiz-summary-list" id="quizSumList"></div>
+          <button type="button" class="btn" id="quizRetry" data-i="quizRetry"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRANG 4: TỰ KIỂM TRA GIẤC NGỦ ==================== -->
+    <section id="page-check" class="page" aria-labelledby="h-check">
+      <div class="card">
+        <h2 id="h-check" data-i="checkH"></h2>
+        <p class="sm" data-i="checkNote"></p>
+        <div id="qs"></div>
+        <button class="btn" type="button" id="seeRes" data-i="seeRes"></button>
+        <p class="note" id="res" role="status" style="margin-top:14px" hidden></p>
+      </div>
+    </section>
+
+    <!-- ==================== TRANG 5: KHÁM SỨC KHỎE ĐỊNH KỲ ==================== -->
+    <section id="page-checkup" class="page" aria-labelledby="h-cu">
+      <div class="card">
+        <h2 id="h-cu" data-i="cuH"></h2>
+        <div class="row">
+          <div>
+            <label for="last" data-i="cuLast"></label>
+            <input type="date" id="last">
+          </div>
+          <div>
+            <label for="every" data-i="cuEvery"></label>
+            <select id="every">
+              <option value="6"></option>
+              <option value="12" selected></option>
+              <option value="24"></option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" type="button" id="cuSave" data-i="cuSave"></button>
+        <p class="note" id="cuRes" role="status" style="margin-top:14px"></p>
+        <p class="sm" style="margin-top:14px" data-i="cuWhere"></p>
+        <p class="sm" style="margin-bottom:0" data-i="cuNote"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER CHUNG -->
+  <footer class="wrap">
+    <p data-i="priv"></p>
+    <p data-i="credit"></p>
+    <div class="foot-actions">
+      <button class="btn ghost" type="button" id="reset"></button>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. DỮ LIỆU SONG NGỮ VIỆT – ANH & NGÂN HÀNG 100 CÂU QUIZ
+         ======================================================================== */
+      var QUIZ_SOURCES = [
+        { vi: "CDC – Khuyến nghị giấc ngủ cho người trưởng thành", en: "CDC – FastStats: Sleep in Adults", url: "https://www.cdc.gov/sleep/data-research/facts-stats/adults-sleep-facts-and-stats.html" },
+        { vi: "CDC / NIOSH – Thói quen ngủ lành mạnh", en: "CDC / NIOSH – Healthy Sleep Habits", url: "https://www.cdc.gov/niosh/work-hour-training-for-nurses/longhours/mod2/08.html" },
+        { vi: "NIH / NHLBI – Khoa học về giấc ngủ", en: "NIH / NHLBI – Why Is Sleep Important?", url: "https://www.nhlbi.nih.gov/health/sleep" },
+        { vi: "WHO – Sức khỏe & SDG 3", en: "WHO – Good Health and Well-Being (SDG 3)", url: "https://www.who.int/health-topics" },
+        { vi: "VOV – Tỷ lệ khám sức khỏe ở sinh viên TP.HCM", en: "VOV – Health checkup rates among HCMC students", url: "https://vov.vn/xa-hoi/ti-le-kham-suc-khoe-toan-dan-o-sinh-vien-nguoi-lao-dong-o-tphcm-con-thap-post1349384.vov" },
+        { vi: "VnExpress – Lộ trình khám sức khỏe định kỳ", en: "VnExpress – Roadmap for periodic health checkups", url: "https://vnexpress.net/bo-y-te-90-trieu-nguoi-dan-viet-nam-da-kham-suc-khoe-dinh-ky-mien-phi-5154331.html" },
+        { vi: "Tạp chí Y học Cộng đồng – Điện thoại & giấc ngủ sinh viên", en: "Journal of Community Medicine – Smartphones & student sleep", url: "https://tapchiyhcd.vn/index.php/yhcd/vi/article/view/6764" }
+      ];
+
+      // Ngân hàng 100 câu hỏi Đúng (1) / Sai (0) song ngữ Việt – Anh
+      var QUIZ_BANK = [
+        // --- Nhóm 1: Thời lượng & Nhịp sinh học (1–15) ---
+        { a: 1, e: "⏰", s: [0], vi: ["Người trưởng thành (18–60 tuổi) nên ngủ ít nhất 7 giờ mỗi đêm?", "Chuẩn luôn! CDC khuyến nghị người trưởng thành ngủ từ 7 giờ trở lên mỗi đêm để não bộ và cơ thể phục hồi trọn vẹn."], en: ["Adults aged 18–60 should get at least 7 hours of sleep per night?", "Spot on! The CDC recommends 7 or more hours per night for adults so the brain and body can fully recover."] },
+        { a: 0, e: "🗓️", s: [1], vi: ["Cuối tuần cứ thức thật khuya rồi ngủ nướng bù là tốt cho nhịp sinh học?", "Thật ra CDC khuyên nên đi ngủ và thức dậy cùng một giờ, kể cả cuối tuần, để đồng hồ sinh học ổn định và thứ Hai không uể oải!"], en: ["Staying up late and sleeping in on weekends is great for your body clock?", "Actually, the CDC advises going to bed and waking up at the same time—even on weekends—to keep your circadian rhythm steady."] },
+        { a: 1, e: "☀️", s: [2], vi: ["Tiếp xúc ánh sáng tự nhiên vào buổi sáng giúp tối dễ buồn ngủ hơn?", "Đúng rồi! Ánh sáng buổi sáng giúp đồng bộ đồng hồ sinh học và báo hiệu cho cơ thể tiết melatonin đúng giờ vào buổi tối."], en: ["Getting natural sunlight in the morning helps you fall asleep easier at night?", "Yes! Morning sunlight anchors your circadian rhythm and signals your body to release melatonin on time at night."] },
+        { a: 0, e: "🔋", s: [2], vi: ["Cơ thể sinh viên trẻ có thể tự 'tập' để chỉ cần ngủ 4–5 tiếng mà vẫn khỏe bình thường?", "Không đâu nha! Thiếu ngủ kéo dài vẫn âm thầm làm giảm trí nhớ, miễn dịch và phản xạ, dù bạn có cảm thấy mình đã 'quen'."], en: ["Young students can train their bodies to thrive on just 4–5 hours of sleep?", "Not true! Chronic sleep loss still quietly harms memory, immunity, and focus—even if you feel 'used to it'."] },
+        { a: 1, e: "🧠", s: [2], vi: ["Ngủ đủ giấc giúp não bộ củng cố kiến thức và ghi nhớ bài học tốt hơn?", "Chính xác! Trong lúc ngủ sâu, não bộ sắp xếp lại ký ức và chuyển thông tin từ trí nhớ ngắn hạn sang dài hạn."], en: ["Getting enough sleep helps your brain consolidate lessons and boost memory?", "Yes! During deep sleep, your brain organizes memories and moves new info from short-term to long-term storage."] },
+        { a: 0, e: "🌙", s: [2], vi: ["Khi ta ngủ, toàn bộ não bộ sẽ 'tắt nguồn' hoàn toàn để nghỉ ngơi?", "Sai rồi nha! Não vẫn hoạt động rất tích cực trong khi ngủ để dọn dẹp chất thải chuyển hóa, sửa chữa tế bào và xử lý ký ức."], en: ["When you fall asleep, your brain completely shuts off?", "Nope! Your brain stays remarkably active during sleep, clearing metabolic waste, repairing tissues, and processing memories."] },
+        { a: 1, e: "🔄", s: [2], vi: ["Một chu kỳ ngủ đầy đủ thường kéo dài khoảng 90 phút?", "Đúng rồi! Mỗi đêm chúng ta trải qua khoảng 4–6 chu kỳ ngủ (mỗi chu kỳ ~90 phút), gồm ngủ nông, ngủ sâu và ngủ mơ (REM)."], en: ["One complete sleep cycle typically lasts around 90 minutes?", "Correct! Each night we go through 4–6 cycles (~90 minutes each), moving through light sleep, deep sleep, and REM sleep."] },
+        { a: 1, e: "🌡️", s: [1], vi: ["Phòng ngủ mát mẻ, tối và yên tĩnh giúp chất lượng giấc ngủ tốt hơn?", "Chuẩn luôn! Nhiệt độ cơ thể cần hạ nhẹ để dễ vào giấc, nên phòng thoáng mát và tối sẽ giúp bạn ngủ sâu hơn."], en: ["A cool, dark, and quiet bedroom improves sleep quality?", "Yes! Your core body temperature naturally drops to initiate sleep, so a cool, dark room supports deeper rest."] },
+        { a: 0, e: "⏳", s: [0], vi: ["Ngủ càng nhiều (11–12 tiếng mỗi ngày thường xuyên) lúc nào cũng tốt hơn ngủ 7–8 tiếng?", "Không hẳn đâu! Ngủ quá nhiều kéo dài có thể là dấu hiệu cơ thể đang mệt mỏi mãn tính hoặc có vấn đề sức khỏe tiềm ẩn."], en: ["Regularly sleeping 11–12 hours every day is always healthier than 7–8 hours?", "Not necessarily! Consistently oversleeping can be a sign of poor sleep quality or an underlying health issue."] },
+        { a: 1, e: "🛡️", s: [2], vi: ["Thiếu ngủ thường xuyên có thể làm suy giảm hệ miễn dịch và dễ bị cảm vặt hơn?", "Đúng đó! Khi ngủ đủ, cơ thể sản sinh các protein miễn dịch giúp chống lại virus và vi khuẩn hiệu quả hơn."], en: ["Frequent lack of sleep can weaken your immune system and make you catch colds easier?", "True! Adequate sleep helps your body produce protective immune proteins that fight off infections."] },
+        { a: 1, e: "🚗", s: [0], vi: ["Chạy xe máy khi đang thiếu ngủ nặng có thể nguy hiểm tương đương lúc uống rượu bia?", "Quá đúng! Thiếu ngủ làm chậm phản xạ và gây những cơn 'ngủ gật vi mô' (microsleep) vài giây cực kỳ nguy hiểm khi đi đường."], en: ["Driving while severely sleep-deprived can be as risky as driving under the influence?", "Very true! Sleep deprivation slows reaction times and causes dangerous brief 'microsleeps' on the road."] },
+        { a: 0, e: "🛌", s: [1], vi: ["Nằm trằn trọc trên giường suốt 1 tiếng không ngủ được thì vẫn nên ráng nằm lì chờ ngủ?", "Nên rời giường một lúc nha! Chuyên gia khuyên nếu quá 20–30 phút chưa ngủ được, hãy ra khỏi giường làm việc nhẹ nhàng trong ánh sáng dịu rồi mới quay lại."], en: ["If you can't fall asleep after an hour, you should just keep lying in bed forcing it?", "Better to get up! Experts suggest leaving bed after 20–30 minutes to do a calm activity in dim light until you feel sleepy."] },
+        { a: 1, e: "🧬", s: [2], vi: ["Melatonin là hormone tự nhiên giúp cơ thể nhận biết đã đến giờ đi ngủ?", "Chính xác! Khi trời tối, tuyến tùng trong não tiết melatonin để báo hiệu cho cơ thể chuẩn bị bước vào giấc ngủ."], en: ["Melatonin is a natural hormone that tells your body it's time to sleep?", "Correct! As darkness falls, your brain releases melatonin to signal that it's time to wind down."] },
+        { a: 0, e: "📉", s: [0], vi: ["Chỉ cần ngủ 5 tiếng trong tuần và ngủ bù 12 tiếng ngày Chủ nhật là xóa sạch nợ ngủ?", "Tiếc là không dễ vậy đâu! Ngủ bù cuối tuần chỉ đỡ mệt tạm thời chứ không phục hồi hoàn toàn rối loạn chuyển hóa và nhịp sinh học."], en: ["Sleeping 5 hours on weekdays and 12 hours on Sunday completely erases sleep debt?", "Not quite! Weekend catch-up sleep helps a bit, but it doesn't fully reverse the metabolic and focus impacts of weekday sleep loss."] },
+        { a: 1, e: "✨", s: [2], vi: ["Ghi lại giờ ngủ đều đặn mỗi sáng giúp bạn dễ phát hiện thói quen làm mình ngủ kém?", "Đúng rồi! Nhật ký ngủ giúp bạn nhìn rõ mối liên hệ giữa giờ ngủ, thời lượng ngủ và cảm giác tỉnh táo ban ngày."], en: ["Logging your sleep each morning helps you spot habits that hurt your rest?", "Yes! A sleep diary reveals clear patterns between your bedtime habits and how refreshed you feel."] },
+
+        // --- Nhóm 2: Màn hình & Thói quen trước khi ngủ (16–30) ---
+        { a: 1, e: "📱", s: [6], vi: ["Lướt điện thoại sát giờ ngủ có thể liên quan đến chất lượng giấc ngủ kém ở sinh viên?", "Đúng quá đi chứ! Nhiều nghiên cứu tại Việt Nam ghi nhận việc dùng smartphone sát giờ ngủ làm tăng nguy cơ mất ngủ và ngủ không sâu."], en: ["Scrolling on your phone right before bed is linked to poorer sleep among students?", "Very true! Multiple studies link bedtime smartphone use with delayed sleep and poorer sleep quality."] },
+        { a: 1, e: "🔵", s: [1, 6], vi: ["Ánh sáng xanh từ màn hình điện thoại, laptop có thể ức chế hormone melatonin?", "Chuẩn luôn! Ánh sáng xanh đánh lừa não rằng trời vẫn còn sáng, khiến cơ thể chậm tiết melatonin và khó buồn ngủ."], en: ["Blue light from phone and laptop screens can suppress melatonin production?", "Correct! Blue light tricks your brain into thinking it's daytime, delaying melatonin release."] },
+        { a: 0, e: "🎧", s: [6], vi: ["Cứ bật chế độ lọc ánh sáng xanh (Night Shift) là có thể lướt TikTok tới 1 giờ sáng mà không ảnh hưởng giấc ngủ?", "Không chỉ ánh sáng đâu nha! Nội dung hấp dẫn, drama hay tin nhắn mới cũng kích thích não bộ tỉnh táo, làm bạn khó ngủ."], en: ["Turning on Night Shift means scrolling TikTok until 1 AM won't affect your sleep?", "Not just light! Engaging videos, notifications, and social feeds keep your brain wired and alert."] },
+        { a: 1, e: "📖", s: [1], vi: ["Đọc sách giấy hoặc nghe nhạc nhẹ 20–30 phút trước khi ngủ giúp dễ vào giấc hơn?", "Đúng rồi! Một thói quen thư giãn cố định trước giờ ngủ giúp não bộ hiểu rằng đã tới lúc 'hạ cánh'."], en: ["Reading a paper book or listening to calm music 20–30 minutes before bed helps you wind down?", "Yes! A consistent relaxing wind-down routine signals your brain that it's time for sleep."] },
+        { a: 1, e: "🔕", s: [1], vi: ["Bật chế độ Không làm phiền (Do Not Disturb) ban đêm giúp giảm nguy cơ bị đánh thức giữa chừng?", "Chuẩn luôn! Tiếng rung hay sáng màn hình từ thông báo lúc nửa đêm dễ cắt ngang giấc ngủ sâu của bạn."], en: ["Using Do Not Disturb mode at night helps prevent mid-sleep wakeups?", "Definitely! Late-night notifications and screen flashes can easily pull you out of deep sleep."] },
+        { a: 0, e: "💻", s: [1], vi: ["Vừa nằm trên giường vừa làm bài tập, họp nhóm và ăn uống là cách tiết kiệm không gian tốt nhất cho giấc ngủ?", "Ngược lại nha! Khi giường gắn liền với deadline và căng thẳng, não sẽ khó liên kết chiếc giường với sự thư giãn để ngủ."], en: ["Studying, eating, and taking meetings in bed is great for your sleep?", "Actually the opposite! Doing stressful work in bed trains your brain to associate your bed with alertness instead of rest."] },
+        { a: 1, e: "🚿", s: [2], vi: ["Tắm nước ấm khoảng 1 giờ trước khi đi ngủ có thể giúp bạn dễ buồn ngủ hơn?", "Đúng nè! Sau khi bước ra khỏi phòng tắm ấm, thân nhiệt hạ xuống nhẹ nhàng — đúng tín hiệu tự nhiên để cơ thể buồn ngủ."], en: ["Taking a warm shower about an hour before bed can help you fall asleep faster?", "Yes! Stepping out of a warm shower triggers a gentle drop in body temperature, which cues sleepiness."] },
+        { a: 0, e: "💡", s: [1], vi: ["Để đèn trần sáng trưng suốt đêm giúp ngủ ngon và an toàn hơn cho mắt?", "Không nên đâu nha! Ánh sáng mạnh xuyên qua mí mắt vẫn làm giảm melatonin; nếu sợ tối, bạn chỉ nên dùng đèn ngủ ánh sáng vàng thật dịu."], en: ["Sleeping with bright ceiling lights on all night improves sleep quality?", "Not recommended! Bright light penetrates closed eyelids and suppresses melatonin; use a very dim warm nightlight if needed."] },
+        { a: 1, e: "📝", s: [2], vi: ["Viết nhanh danh sách việc cần làm ngày mai ra giấy trước khi ngủ giúp đầu óc bớt lo âu?", "Chuẩn luôn! 'Trút' hết deadline ra giấy giúp não bộ yên tâm hơn, không phải tự nhẩm đi nhẩm lại lúc nằm xuống."], en: ["Jotting down tomorrow's to-do list before bed can ease nighttime overthinking?", "Yes! Offloading deadlines onto paper helps quiet racing thoughts when your head hits the pillow."] },
+        { a: 0, e: "⏰", s: [1], vi: ["Mỗi lần tỉnh giấc giữa đêm nên mở điện thoại xem mấy giờ rồi để tính xem còn ngủ được bao lâu?", "Tránh làm vậy nha! Nhìn đồng hồ và đếm ngược giờ ngủ thường gây căng thẳng ngược, khiến bạn càng khó ngủ lại."], en: ["When waking up mid-night, checking the clock on your phone helps you fall back asleep?", "Better not! Clock-watching often sparks anxiety about lost sleep and makes it harder to drift off again."] },
+        { a: 1, e: "🌬️", s: [2], vi: ["Hít thở chậm và sâu (như hít 4 giây, thở ra 6 giây) giúp hạ nhịp tim trước khi ngủ?", "Đúng rồi! Thở chậm kích hoạt hệ thần kinh phó giao cảm, giúp cơ thể chuyển sang trạng thái thư giãn."], en: ["Slow, deep breathing (like inhaling 4 seconds, exhaling 6) helps calm your heart rate before bed?", "Correct! Slow breathing activates your parasympathetic nervous system, guiding your body into relaxation."] },
+        { a: 0, e: "📺", s: [1], vi: ["Mở phim hành động hoặc video tranh cãi để 'ru ngủ' giúp giấc ngủ sâu hơn?", "Không đâu nha! Âm thanh to nhỏ thất thường và ánh sáng nhấp nháy sẽ khiến giấc ngủ bị nông và dễ giật mình."], en: ["Playing action movies or heated videos in the background leads to deeper sleep?", "Nope! Shifting volume and flashing screens fragment your sleep and keep it shallow."] },
+        { a: 1, e: "🛏️", s: [1], vi: ["Giặt vỏ gối, ga giường định kỳ giúp giảm dị ứng bụi và dễ thở hơn khi ngủ?", "Chuẩn luôn! Mạt bụi và mồ hôi tích tụ lâu ngày có thể gây nghẹt mũi, ngứa ngáy làm gián đoạn giấc ngủ."], en: ["Washing pillowcases and sheets regularly helps reduce dust allergens for easier breathing at night?", "Yes! Built-up dust mites and sweat can trigger nasal congestion that disrupts rest."] },
+        { a: 0, e: "📲", s: [6], vi: ["Đặt điện thoại ngay sát gối để tiện bấm tắt báo thức sẽ giúp ngủ sâu hơn?", "Dễ bị cám dỗ lướt thêm lắm nha! Đặt điện thoại xa giường một chút vừa hạn chế lướt khuya vừa buộc bạn bước xuống giường khi báo thức reo."], en: ["Keeping your phone right next to your pillow helps you sleep deeper?", "It usually tempts late-night scrolling! Placing it across the room curbs bedtime scrolling and helps you wake up."] },
+        { a: 1, e: "🕯️", s: [1], vi: ["Giảm độ sáng đèn trong phòng 1 tiếng trước giờ ngủ giúp cơ thể dễ chuyển sang chế độ nghỉ?", "Chính xác! Ánh sáng dịu nhẹ vào buổi tối là tín hiệu tự nhiên giúp não bắt đầu sản xuất melatonin."], en: ["Dimming room lights an hour before bed helps your body transition into sleep mode?", "Exactly! Dim evening lighting naturally cues your brain to start producing melatonin."] },
+
+        // --- Nhóm 3: Caffeine, Ăn uống & Vận động (31–45) ---
+        { a: 1, e: "☕", s: [1], vi: ["Uống cà phê, trà đặc hoặc nước tăng lực sau 15 giờ chiều có thể làm bạn khó ngủ vào ban đêm?", "Đúng rồi! Caffeine có thể lưu lại trong cơ thể từ 6–8 tiếng hoặc lâu hơn, làm giảm độ sâu của giấc ngủ."], en: ["Drinking coffee, strong tea, or energy drinks after 3 PM can make it harder to sleep at night?", "Yes! Caffeine can stay active in your system for 6–8 hours or more, reducing deep sleep."] },
+        { a: 0, e: "🍵", s: [1], vi: ["Trà sữa và trà xanh không chứa caffeine nên uống lúc 10 giờ tối cũng không sao?", "Coi chừng nha! Trà đen, trà xanh và nhiều loại trà sữa vẫn chứa lượng caffeine đáng kể đủ làm bạn trằn trọc cả đêm đó."], en: ["Milk tea and green tea are caffeine-free, so drinking them at 10 PM is totally fine?", "Watch out! Green tea, black tea, and milk tea often contain plenty of caffeine to keep you awake."] },
+        { a: 0, e: "🍺", s: [1, 2], vi: ["Uống rượu bia trước khi ngủ giúp giấc ngủ sâu và chất lượng hơn?", "Hiểu lầm phổ biến nè! Rượu bia có thể làm bạn mau buồn ngủ lúc đầu, nhưng nửa đêm về sáng lại gây thức giấc liên tục và mất ngủ sâu."], en: ["Drinking alcohol before bed leads to deeper, higher-quality sleep?", "Common myth! Alcohol may make you drowsy at first, but it fragments sleep and suppresses REM sleep later in the night."] },
+        { a: 1, e: "🍜", s: [1], vi: ["Ăn bữa quá no, nhiều dầu mỡ hoặc cay ngay sát giờ ngủ dễ gây trào ngược và khó ngủ?", "Chính xác! Hệ tiêu hóa phải làm việc vất vả khi bạn nằm ngang, dễ gây đầy bụng, ợ nóng và ngủ không yên."], en: ["Eating a heavy, greasy, or spicy meal right before bed can cause reflux and poor sleep?", "True! Lying flat on a very full stomach makes digestion harder and can trigger heartburn or discomfort."] },
+        { a: 1, e: "🏃", s: [1, 2], vi: ["Tập thể dục đều đặn ban ngày giúp bạn ngủ nhanh và sâu giấc hơn vào ban đêm?", "Chuẩn luôn! Vận động thể chất đều đặn giúp giảm căng thẳng và tăng nhu cầu phục hồi tự nhiên của cơ thể."], en: ["Regular daytime exercise helps you fall asleep faster and sleep more deeply?", "Yes! Consistent physical activity lowers stress and strengthens your natural sleep drive."] },
+        { a: 0, e: "🏋️", s: [1], vi: ["Tập gym cường độ cực nặng ngay 15 phút trước khi lên giường luôn giúp ngủ ngay lập tức?", "Không hẳn đâu nha! Vận động quá mạnh sát giờ ngủ làm tăng nhịp tim và adrenaline, có thể khiến nhiều người khó vào giấc."], en: ["Doing intense workouts 15 minutes before bed always helps you fall asleep instantly?", "Not for most people! Vigorous exercise right before bed raises heart rate and adrenaline, which can delay sleep."] },
+        { a: 0, e: "💧", s: [1], vi: ["Uống thật nhiều nước lọc ngay trước khi chui vào chăn giúp ngủ liền mạch tới sáng?", "Cẩn thận nha! Uống đủ nước cả ngày rất tốt, nhưng uống quá nhiều ngay sát giờ ngủ sẽ khiến bạn phải dậy đi vệ sinh giữa đêm."], en: ["Chugging lots of water right before bed guarantees uninterrupted sleep?", "Careful! Staying hydrated all day is great, but drinking too much right before bed causes midnight bathroom trips."] },
+        { a: 1, e: "🍫", s: [1], vi: ["Socola đen cũng có chứa một lượng nhỏ caffeine nên ăn nhiều vào khuya có thể gây khó ngủ?", "Đúng rồi! Cacao tự nhiên có chứa caffeine và theobromine, những người nhạy cảm nên hạn chế ăn khuya."], en: ["Dark chocolate contains small amounts of caffeine that may affect sensitive sleepers late at night?", "Correct! Cocoa naturally contains caffeine and theobromine, so sensitive sleepers should skip it late at night."] },
+        { a: 1, e: "🚭", s: [2], vi: ["Nicotine trong thuốc lá và thuốc lá điện tử là chất kích thích làm giấc ngủ kém đi?", "Đúng hoàn toàn! Nicotine làm tăng nhịp tim, gây khó vào giấc và khiến giấc ngủ bị nông, dễ tỉnh giấc."], en: ["Nicotine in cigarettes and vapes is a stimulant that worsens sleep quality?", "Completely true! Nicotine raises heart rate, delays sleep onset, and causes lighter, fragmented rest."] },
+        { a: 0, e: "🍔", s: [2], vi: ["Nhịn đói meo cả buổi tối đi ngủ thì lúc nào cũng ngủ ngon hơn?", "Không đâu nha! Bụng quá đói cũng làm giảm đường huyết và khiến bạn khó ngủ; nếu đói có thể ăn nhẹ một ít trái cây hoặc sữa ấm."], en: ["Going to bed completely starving always gives you better sleep?", "Not true! Going to bed very hungry can keep you awake; a small, light snack is much better if your stomach is growling."] },
+        { a: 1, e: "⚖️", s: [0, 2], vi: ["Thiếu ngủ kéo dài có thể làm tăng hormone gây thèm ăn đồ ngọt và tinh bột?", "Đúng rồi! Thiếu ngủ làm tăng ghrelin (gây đói) và giảm leptin (báo no), khiến bạn dễ thèm ăn vặt vào hôm sau."], en: ["Chronic sleep loss can boost hormones that make you crave sugary and carb-heavy foods?", "Yes! Lack of sleep raises ghrelin (hunger hormone) and lowers leptin (fullness hormone)."] },
+        { a: 1, e: "🥤", s: [1], vi: ["Nước ngọt có ga màu đậm (như cola) thường có chứa caffeine nên không hợp uống khuya?", "Chuẩn luôn! Nhiều loại nước giải khát có ga chứa cả đường lẫn caffeine, dễ làm bạn tỉnh táo quá mức buổi tối."], en: ["Dark sodas like cola often contain caffeine and aren't ideal late at night?", "Right! Many sodas pack both sugar and caffeine, which can interfere with falling asleep."] },
+        { a: 0, e: "💊", s: [2], vi: ["Tự ý mua thuốc ngủ không kê đơn uống mỗi tối là giải pháp an toàn lâu dài cho sinh viên?", "Tuyệt đối không tự ý lạm dụng nha! Nếu mất ngủ kéo dài, bạn cần gặp bác sĩ để tìm nguyên nhân thay vì phụ thuộc thuốc."], en: ["Taking over-the-counter sleep pills every night on your own is a safe long-term fix?", "Definitely not! Self-medicating long-term can have side effects; see a doctor if insomnia persists."] },
+        { a: 1, e: "🧘", s: [2], vi: ["Giãn cơ nhẹ nhàng hoặc tập yoga chậm buổi tối có thể giúp cơ thể dễ ngủ hơn?", "Đúng nè! Các động tác giãn cơ nhẹ giúp thả lỏng vai gáy sau cả ngày ngồi học và làm dịu hệ thần kinh."], en: ["Gentle evening stretching or slow yoga can help your body unwind for sleep?", "Yes! Light stretching releases tension from hours of studying and calms your nervous system."] },
+        { a: 1, e: "⚡", s: [1], vi: ["Uống nước tăng lực liên tục để thức đêm chạy deadline dễ gây hồi hộp và rối loạn giấc ngủ?", "Quá chuẩn! Lượng caffeine và đường rất cao trong nước tăng lực có thể gây tim đập nhanh, lo âu và mất ngủ kéo dài."], en: ["Relying on energy drinks to pull all-nighters can cause jitters and disrupt sleep?", "Very true! High caffeine and sugar loads can trigger rapid heartbeat, anxiety, and lasting sleep disruption."] },
+
+        // --- Nhóm 4: Ngủ trưa, Ôn thi & Nếp sinh hoạt sinh viên (46–60) ---
+        { a: 1, e: "😴", s: [1], vi: ["Một giấc ngủ trưa ngắn khoảng 20–30 phút giúp sinh viên tỉnh táo hơn buổi chiều?", "Đúng rồi! Power nap 20–30 phút giúp nạp lại năng lượng mà không rơi vào ngủ sâu nên dậy không bị choáng váng."], en: ["A short 20–30 minute afternoon nap can boost alertness for afternoon classes?", "Yes! A 20–30 minute power nap refreshes your brain without causing heavy sleep inertia."] },
+        { a: 0, e: "🛋️", s: [1], vi: ["Ngủ trưa tận 2–3 tiếng lúc 4 giờ chiều sẽ không hề ảnh hưởng tới giấc ngủ tối?", "Ảnh hưởng mạnh luôn đó! Ngủ trưa quá dài hoặc quá muộn sẽ 'xài hết' cơn buồn ngủ tự nhiên, làm tối bạn thức trắng."], en: ["Taking a 2–3 hour nap at 4 PM won't affect your nighttime sleep at all?", "It definitely will! Long or late naps drain your natural sleep drive and make bedtime much harder."] },
+        { a: 0, e: "📚", s: [2], vi: ["Thức trắng cả đêm trước ngày thi luôn giúp làm bài tốt hơn là ngủ đủ 7 tiếng?", "Ngược lại nha! Thức trắng làm suy giảm khả năng tập trung, suy luận và truy xuất trí nhớ ngay trong phòng thi."], en: ["Pulling an all-nighter before an exam always beats getting 7 hours of sleep?", "Usually the opposite! All-nighters impair focus, problem-solving, and memory recall during the test."] },
+        { a: 1, e: "🎯", s: [0, 2], vi: ["Ngủ không đủ giấc làm bạn dễ mất tập trung và dễ mắc lỗi vặt hơn khi làm bài?", "Chính xác! Thiếu ngủ ảnh hưởng trực tiếp tới vùng vỏ não trước trán — nơi phụ trách sự chú ý và ra quyết định."], en: ["Lack of sleep makes you more distracted and prone to careless mistakes?", "True! Sleep loss directly affects the prefrontal cortex, which handles attention and decision-making."] },
+        { a: 1, e: "⏰", s: [1], vi: ["Bấm nút 'Báo lại' (Snooze) liên tục 4–5 lần mỗi sáng có thể khiến bạn mệt mỏi hơn?", "Đúng đó! Những giấc ngủ chập chờn 5–10 phút giữa các lần báo thức không giúp phục hồi mà còn làm não thêm uể oải."], en: ["Hitting the snooze button 4–5 times every morning can actually make you feel groggier?", "Yes! Fragmented 5–10 minute dozes between alarms disrupt waking up and worsen grogginess."] },
+        { a: 0, e: "🎮", s: [6], vi: ["Chơi game đối kháng căng thẳng ngay trước khi đi ngủ giúp giải trí và vào giấc nhanh hơn?", "Khó lắm nha! Game kịch tính làm tăng nhịp tim và adrenaline, khiến não cần rất lâu mới dịu lại được."], en: ["Playing intense competitive video games right before bed helps you fall asleep faster?", "Unlikely! High-stakes gaming spikes adrenaline and heart rate, making it harder to wind down."] },
+        { a: 1, e: "📅", s: [2], vi: ["Chia nhỏ bài ôn thi theo từng ngày thay vì dồn một đêm giúp vừa nhớ lâu vừa ngủ ngon?", "Chuẩn không cần chỉnh! Học ngắt quãng kết hợp ngủ đủ giấc giúp não củng cố kiến thức sau mỗi đêm."], en: ["Spacing out exam prep across several days helps both memory and sleep?", "Spot on! Spaced studying paired with good sleep lets your brain lock in what you learned each night."] },
+        { a: 0, e: "🌞", s: [1], vi: ["Buổi trưa quá mệt thì nên uống một ly cà phê đặc lúc 5 giờ chiều thay vì ngủ sớm tối đó?", "Cẩn thận vòng luẩn quẩn nha! Cà phê lúc 5 giờ chiều sẽ làm tối đó bạn khó ngủ, rồi hôm sau lại càng mệt hơn."], en: ["If you feel tired at 5 PM, drinking strong coffee is better than going to bed earlier?", "Watch out for the cycle! Late coffee disrupts that night's sleep, making you even more tired tomorrow."] },
+        { a: 1, e: "🤝", s: [1], vi: ["Thỏa thuận giờ tắt đèn và giữ yên lặng với bạn cùng phòng giúp cả phòng ngủ ngon hơn?", "Quá đúng! Môi trường ký túc xá hay phòng trọ rất cần sự tôn trọng giờ nghỉ của nhau để ai cũng khỏe."], en: ["Agreeing on quiet hours and lights-out with roommates helps everyone sleep better?", "Absolutely! Clear dorm or apartment boundaries protect everyone's rest."] },
+        { a: 1, e: "🎧", s: [1], vi: ["Nút bịt tai hoặc mặt nạ che mắt là giải pháp hữu ích nếu phòng trọ hơi ồn hoặc sáng?", "Đúng nè! Đây là hai trợ thủ rẻ tiền nhưng cực kỳ hiệu quả cho sinh viên sống ở khu trọ đông đúc."], en: ["Earplugs or a sleep mask can be super helpful in noisy or bright dorm rooms?", "Yes! They are simple, budget-friendly tools that make a big difference in shared spaces."] },
+        { a: 0, e: "🌙", s: [2], vi: ["Ai ngủ trước 11 giờ đêm đều là người lười biếng, sinh viên giỏi phải thức tới 2–3 giờ sáng?", "Định kiến sai lầm nha! Hiệu suất học tập đến từ sự tập trung và tỉnh táo ban ngày, không phải số giờ thức khuya."], en: ["Going to bed before 11 PM means you aren't working hard enough as a student?", "Total myth! Academic performance comes from sharp daytime focus, not how late you stay up."] },
+        { a: 1, e: "⚡", s: [2], vi: ["Thiếu ngủ có thể làm giảm khả năng sáng tạo và giải quyết vấn đề phức tạp?", "Đúng rồi! Giấc ngủ REM đóng vai trò quan trọng trong việc kết nối các ý tưởng mới và tư duy linh hoạt."], en: ["Lack of sleep can reduce creativity and complex problem-solving skills?", "True! REM sleep plays a key role in linking ideas and supporting creative thinking."] },
+        { a: 1, e: "🌅", s: [1], vi: ["Mở rèm cửa đón ánh nắng ngay khi thức dậy giúp bạn tỉnh táo nhanh hơn?", "Chính xác! Ánh sáng tự nhiên giúp ngừng tiết melatonin và bật chế độ tỉnh táo cho não bộ."], en: ["Opening your curtains right after waking up helps you feel alert faster?", "Yes! Natural light shuts off melatonin and signals your brain to wake up."] },
+        { a: 0, e: "📱", s: [6], vi: ["Cứ để điện thoại phát nhạc suốt cả đêm bằng tai nghe nhét tai là hoàn toàn tốt cho tai?", "Không nên đâu nha! Đeo tai nghe suốt đêm dễ gây đau ống tai, tăng nguy cơ viêm tai và làm bạn khó nghe tín hiệu khẩn cấp."], en: ["Sleeping all night with in-ear headphones playing music is completely safe for your ears?", "Better to avoid! Wearing earbuds all night can irritate ear canals and increase infection risk."] },
+        { a: 1, e: "🥗", s: [2], vi: ["Ăn sáng đầy đủ sau khi thức dậy giúp duy trì năng lượng ổn định và hỗ trợ nhịp sinh học?", "Đúng rồi! Giờ ăn đều đặn cũng là một tín hiệu quan trọng giúp đồng hồ sinh học hoạt động nhịp nhàng."], en: ["Eating breakfast regularly after waking supports steady energy and your body clock?", "Yes! Consistent meal timing also acts as a helpful cue for your circadian rhythm."] },
+
+        // --- Nhóm 5: Rối loạn giấc ngủ & Sức khỏe tinh thần (61–75) ---
+        { a: 0, e: "😮‍💨", s: [0], vi: ["Ngáy to hoặc ban ngày hay buồn ngủ dù ngủ đủ giờ thì hoàn toàn bình thường, không cần nói bác sĩ?", "Đừng chủ quan nha! CDC khuyên nên trao đổi với bác sĩ vì đây có thể là dấu hiệu của ngưng thở khi ngủ hoặc rối loạn giấc ngủ."], en: ["Loud snoring or heavy daytime sleepiness despite enough hours doesn't need a doctor's attention?", "Don't ignore it! The CDC advises telling a doctor, as these can be signs of sleep apnea or a sleep disorder."] },
+        { a: 1, e: "💭", s: [2], vi: ["Căng thẳng, lo âu kéo dài và mất ngủ có mối liên hệ hai chiều với nhau?", "Đúng hoàn toàn! Lo âu làm bạn khó ngủ, và thiếu ngủ lại khiến tâm trạng dễ căng thẳng, cáu gắt hơn."], en: ["Chronic stress, anxiety, and poor sleep have a two-way relationship?", "Completely true! Anxiety makes sleep harder, and poor sleep heightens stress and irritability."] },
+        { a: 1, e: "🩺", s: [0, 2], vi: ["Nếu khó ngủ từ 3 đêm mỗi tuần trở lên và kéo dài nhiều tuần, bạn nên tìm tư vấn y tế?", "Chính xác! Tình trạng mất ngủ kéo dài cần được bác sĩ hoặc chuyên gia đánh giá để có hướng hỗ trợ phù hợp."], en: ["If trouble sleeping happens 3+ nights a week for several weeks, you should seek medical advice?", "Yes! Persistent insomnia deserves a professional check to uncover causes and safe solutions."] },
+        { a: 1, e: "❤️", s: [0, 2], vi: ["Thiếu ngủ mạn tính có liên quan đến nguy cơ cao hơn về huyết áp cao và bệnh tim mạch về lâu dài?", "Đúng rồi! CDC ghi nhận ngủ dưới 7 giờ thường xuyên làm tăng nguy cơ các bệnh tim mạch và chuyển hóa."], en: ["Chronic short sleep is linked to a higher long-term risk of high blood pressure and heart disease?", "True! The CDC notes that regularly sleeping under 7 hours raises cardiovascular and metabolic risks."] },
+        { a: 0, e: "😠", s: [2], vi: ["Thiếu ngủ chỉ làm mỏi mắt thôi chứ không ảnh hưởng gì tới cảm xúc hay các mối quan hệ?", "Ảnh hưởng rõ luôn đó! Khi thiếu ngủ, vùng não điều tiết cảm xúc nhạy cảm hơn, khiến bạn dễ nóng nảy hoặc buồn bã hơn."], en: ["Lack of sleep only makes your eyes tired and has zero effect on your mood?", "It definitely affects mood! Sleep loss makes emotional centers more reactive, fueling irritability and low mood."] },
+        { a: 1, e: "🗣️", s: [2], vi: ["Chia sẻ áp lực học tập với bạn bè, gia đình hoặc chuyên viên tâm lý trường giúp cải thiện giấc ngủ?", "Đúng quá đi chứ! Giải tỏa áp lực tinh thần là một trong những cách bền vững nhất để ngủ ngon trở lại."], en: ["Talking through academic stress with friends, family, or a campus counselor can help your sleep?", "Absolutely! Easing mental stress is one of the best ways to restore restful sleep."] },
+        { a: 0, e: "🧪", s: [2], vi: ["Chỉ cần làm một bài trắc nghiệm trên mạng là đủ để tự chẩn đoán bệnh rối loạn giấc ngủ?", "Không nha! Các bài tự kiểm tra chỉ giúp bạn nhận diện dấu hiệu sớm, còn chẩn đoán chính xác luôn cần bác sĩ chuyên môn."], en: ["Taking an online self-check is enough to officially diagnose a sleep disorder?", "Not at all! Self-checks only flag early warning signs; a real diagnosis always requires a doctor."] },
+        { a: 1, e: "🌬️", s: [0], vi: ["Có người nhận xét bạn bị ngừng thở thoáng qua khi ngủ là dấu hiệu rất cần đi khám sớm?", "Chính xác! Đây là dấu hiệu kinh điển của hội chứng ngưng thở khi ngủ, cần bác sĩ kiểm tra để bảo vệ tim và não."], en: ["Someone noticing you pause breathing during sleep is a strong reason to see a doctor?", "Yes! Breathing pauses are a classic warning sign of sleep apnea and need medical evaluation."] },
+        { a: 1, e: "🦵", s: [2], vi: ["Cảm giác bứt rứt, cứ muốn cử động chân liên tục vào buổi tối có thể là một dạng rối loạn giấc ngủ?", "Đúng rồi! Hội chứng chân không yên (Restless Legs Syndrome) gây khó chịu khi nằm nghỉ và có thể điều trị được."], en: ["An irresistible urge to move your legs at night could be a treatable sleep disorder?", "Correct! Restless Legs Syndrome causes uncomfortable sensations at rest and can be managed with medical help."] },
+        { a: 0, e: "😴", s: [0], vi: ["Ngủ gật liên tục trong lớp học dù tối nào cũng nằm trên giường 8 tiếng là chuyện hoàn toàn bình thường?", "Cần chú ý nha! Điều này cho thấy chất lượng giấc ngủ có thể đang rất kém hoặc có rối loạn giấc ngủ tiềm ẩn."], en: ["Constantly nodding off in class despite 8 hours in bed is completely normal?", "Worth checking! It can signal poor sleep quality or an underlying sleep disorder."] },
+        { a: 1, e: "🩸", s: [0, 2], vi: ["Ngủ không đủ giấc kéo dài có thể ảnh hưởng xấu đến cách cơ thể điều hòa đường huyết?", "Đúng đó! Thiếu ngủ làm giảm độ nhạy insulin, về lâu dài làm tăng nguy cơ đái tháo đường tuýp 2."], en: ["Long-term sleep deprivation can negatively affect how your body regulates blood sugar?", "Yes! Poor sleep reduces insulin sensitivity, increasing long-term risk of type 2 diabetes."] },
+        { a: 1, e: "🧠", s: [2], vi: ["Giấc ngủ chất lượng đóng vai trò quan trọng trong việc phòng ngừa kiệt sức (burnout) ở sinh viên?", "Chuẩn luôn! Nghỉ ngơi đủ giúp phục hồi cả thể chất lẫn tinh thần, tránh rơi vào trạng thái quá tải kéo dài."], en: ["Quality sleep plays a major role in preventing student burnout?", "Spot on! Restorative sleep rebuilds mental and physical resilience against academic overload."] },
+        { a: 0, e: "💤", s: [2], vi: ["Cứ đặt lưng xuống là ngủ thiếp đi trong vòng chưa tới 2 phút lúc nào cũng là dấu hiệu ngủ cực tốt?", "Bất ngờ chưa: ngủ gục quá nhanh (< 5 phút) đôi khi lại là dấu hiệu cho thấy bạn đang bị thiếu ngủ trầm trọng đó!"], en: ["Falling asleep in under 2 minutes every night is always a sign of great sleep health?", "Surprise: crashing in under 5 minutes can actually be a sign of severe sleep deprivation!"] },
+        { a: 1, e: "🌿", s: [3], vi: ["Chăm sóc giấc ngủ là một phần thiết thực của sức khỏe tinh thần và thể chất theo mục tiêu SDG 3?", "Chính xác! Mục tiêu SDG 3 của Liên Hợp Quốc hướng tới bảo đảm cuộc sống khỏe mạnh và hạnh phúc cho mọi lứa tuổi."], en: ["Caring for your sleep supports physical and mental well-being under UN SDG 3?", "Yes! SDG 3 aims to ensure healthy lives and promote well-being for all at all ages."] },
+        { a: 1, e: "📉", s: [2], vi: ["Thức dậy giữa đêm nhiều lần và khó ngủ lại là một dấu hiệu phổ biến của mất ngủ?", "Đúng rồi! Mất ngủ không chỉ là khó vào giấc mà còn bao gồm việc thức giấc giữa đêm hoặc dậy quá sớm."], en: ["Waking up repeatedly during the night and struggling to sleep again is a common sign of insomnia?", "Correct! Insomnia includes trouble falling asleep, staying asleep, or waking too early."] },
+
+        // --- Nhóm 6: Khám sức khỏe định kỳ & Phòng bệnh sinh viên (76–100) ---
+        { a: 0, e: "🩺", s: [4, 5], vi: ["Còn trẻ khỏe, đang là sinh viên thì hoàn toàn chưa cần đi khám sức khỏe định kỳ?", "Nghĩ lại nha! Bộ Y tế hướng tới mục tiêu toàn dân được khám định kỳ hằng năm đến 2030, và nhiều bệnh lý không có triệu chứng sớm."], en: ["If you're young and a student, you don't need routine health checkups yet?", "Think again! Many health issues show no early symptoms, and Vietnam's Ministry of Health aims for annual checkups for everyone by 2030."] },
+        { a: 1, e: "📊", s: [4], vi: ["Tỷ lệ sinh viên ở TP.HCM tham gia khám sức khỏe định kỳ vẫn còn khá thấp (khoảng 44,8%)?", "Đúng rồi! Số liệu báo chí ghi nhận tỷ lệ này còn khiêm tốn, nên việc chủ động nhắc nhau đi khám là rất cần thiết."], en: ["Routine checkup participation among students in HCMC is still relatively low (around 44.8%)?", "Yes! Reports highlight that fewer than half of students get checked regularly, so friendly reminders matter."] },
+        { a: 1, e: "🏥", s: [3, 5], vi: ["Khám sức khỏe định kỳ giúp phát hiện sớm nhiều vấn đề trước khi có triệu chứng rõ rệt?", "Chuẩn luôn! Phát hiện sớm giúp điều trị đơn giản hơn, tiết kiệm chi phí và bảo vệ sức khỏe lâu dài."], en: ["Routine health checkups help catch silent health issues before clear symptoms appear?", "Exactly! Early detection makes treatment simpler, more affordable, and far more effective."] },
+        { a: 1, e: "🎓", s: [4, 5], vi: ["Sinh viên có thể khám sức khỏe tại phòng y tế trường, trạm y tế phường hoặc bệnh viện uy tín?", "Đúng nè! Khám ở phòng y tế trường hoặc cơ sở có bảo hiểm y tế sinh viên còn rất tiện và tiết kiệm nữa."], en: ["Students can get checkups at campus clinics, local ward health stations, or trusted hospitals?", "Yes! Campus clinics and student health insurance facilities make checkups accessible and affordable."] },
+        { a: 0, e: "🤒", s: [3], vi: ["Chỉ khi nào sốt cao hoặc đau không chịu nổi mới cần gặp bác sĩ?", "Đừng đợi bệnh nặng mới đi nha! Y học dự phòng và khám định kỳ giúp bạn giữ sức khỏe chủ động ngay từ khi đang khỏe."], en: ["You should only see a doctor when you have a high fever or unbearable pain?", "Don't wait until it hurts! Preventive care and regular checkups keep you healthy proactively."] },
+        { a: 1, e: "📆", s: [5], vi: ["Người trưởng thành khỏe mạnh thường được khuyên khám sức khỏe tổng quát định kỳ mỗi năm 1 lần?", "Chính xác! Tần suất 12 tháng/lần (hoặc 6 tháng nếu có bệnh nền) là mốc dễ nhớ và rất hợp lý."], en: ["Healthy adults are generally encouraged to get a general health checkup once a year?", "Correct! Every 12 months (or 6 months if advised by a doctor) is a smart, easy-to-remember schedule."] },
+        { a: 1, e: "🩸", s: [3], vi: ["Khi đi khám tổng quát có xét nghiệm máu, bạn thường được dặn nhịn ăn 8–12 tiếng trước đó?", "Đúng rồi! Nhịn ăn (vẫn uống được nước lọc) giúp chỉ số đường huyết và mỡ máu phản ánh chính xác nhất."], en: ["Before a checkup with blood tests, you're often asked to fast for 8–12 hours?", "Yes! Fasting (plain water is fine) helps ensure accurate blood sugar and cholesterol readings."] },
+        { a: 1, e: "🦷", s: [3], vi: ["Khám răng định kỳ 6–12 tháng một lần cũng là một phần quan trọng của chăm sóc sức khỏe?", "Chuẩn luôn! Cạo vôi răng và kiểm tra sớm giúp tránh sâu răng, viêm nướu tốn kém về sau."], en: ["Seeing a dentist every 6–12 months is also an important part of preventive health?", "Spot on! Routine dental cleanings and exams prevent painful cavities and gum disease."] },
+        { a: 1, e: "👓", s: [3], vi: ["Sinh viên dùng máy tính nhiều nên kiểm tra mắt định kỳ để theo dõi độ cận và khô mắt?", "Đúng quá đi chứ! Đeo kính sai độ hoặc mỏi mắt kéo dài còn gây đau đầu và ảnh hưởng chất lượng học tập."], en: ["Students who spend hours on screens should get regular eye exams?", "Definitely! Outdated prescriptions and eye strain can trigger headaches and fatigue."] },
+        { a: 0, e: "💳", s: [5], vi: ["Bảo hiểm y tế (BHYT) sinh viên chỉ dùng được khi phải nhập viện phẫu thuật?", "Không đâu nha! BHYT hỗ trợ chi phí khám chữa bệnh ngoại trú tại nơi đăng ký ban đầu và các tuyến theo quy định rất hữu ích."], en: ["Student health insurance only covers hospital surgeries and nothing else?", "Not true! It also helps cover outpatient doctor visits and essential medications."] },
+        { a: 1, e: "📋", s: [3], vi: ["Lưu lại kết quả khám của các năm trước giúp bác sĩ dễ theo dõi sự thay đổi sức khỏe của bạn?", "Chính xác! So sánh chỉ số qua từng năm giúp phát hiện nhanh những xu hướng bất thường."], en: ["Keeping past checkup results helps doctors track changes in your health over time?", "Yes! Comparing results year to year makes it easier to spot subtle trends early."] },
+        { a: 1, e: "💉", s: [3], vi: ["Kiểm tra lịch tiêm vắc-xin nhắc lại (như cúm mùa, viêm gan B...) cũng nên làm khi khám định kỳ?", "Đúng rồi! Tiêm phòng đầy đủ là tấm khiên bảo vệ cực kỳ hiệu quả và tiết kiệm cho người trẻ."], en: ["Reviewing booster vaccines (like seasonal flu or Hep B) is a smart part of checkups?", "Correct! Staying up to date on vaccines is one of the most effective ways to stay protected."] },
+        { a: 0, e: "🩺", s: [3], vi: ["Huyết áp cao chỉ xảy ra ở người già trên 60 tuổi nên sinh viên không cần đo huyết áp?", "Sai rồi nha! Stress, ăn mặn, thiếu ngủ và ít vận động đang khiến tăng huyết áp ngày càng trẻ hóa."], en: ["High blood pressure only happens to people over 60, so students don't need to check it?", "Not true! Stress, high-sodium diets, and poor sleep mean blood pressure issues can appear earlier too."] },
+        { a: 1, e: "⚖️", s: [3], vi: ["Theo dõi chỉ số BMI và vòng eo khi khám định kỳ giúp đánh giá nguy cơ chuyển hóa sớm?", "Đúng nè! Biết chỉ số cơ thể giúp bạn điều chỉnh chế độ ăn và vận động kịp thời."], en: ["Checking BMI and waist measurements during checkups helps assess metabolic health early?", "Yes! Knowing your baseline numbers helps you adjust diet and exercise in time."] },
+        { a: 1, e: "📝", s: [3], vi: ["Trước khi đi khám, nên ghi sẵn ra giấy các câu hỏi hoặc triệu chứng (như mất ngủ) để hỏi bác sĩ?", "Quá chuẩn! Ghi trước giúp bạn không bị quên lúc ngồi trong phòng khám và nhận được tư vấn sát nhất."], en: ["Writing down symptoms (like poor sleep) and questions before your appointment is a great habit?", "Spot on! Bringing notes ensures you don't forget anything and get tailored advice."] },
+        { a: 0, e: "📱", s: [3], vi: ["Trang web nhắc khám này có thể tự động gửi tin nhắn SMS nhắc bạn kể cả khi bạn không mở trình duyệt?", "Không đâu nha! Web chạy thuần offline để bảo vệ quyền riêng tư, nên bạn nhớ ghi thêm ngày hẹn vào lịch điện thoại nhé!"], en: ["This offline reminder web page can automatically text you even when closed?", "Nope! Because it runs privately offline, be sure to add your due date to your phone calendar too!"] },
+        { a: 1, e: "🔒", s: [3], vi: ["Lưu dữ liệu sức khỏe cá nhân ngay trên thiết bị của mình giúp bảo vệ quyền riêng tư tốt hơn?", "Đúng rồi! Dữ liệu chỉ nằm trên máy bạn và không gửi lên máy chủ nào nên bạn hoàn toàn yên tâm ghi chép."], en: ["Storing personal health logs locally on your own device helps protect your privacy?", "Yes! Your entries stay right on your device and are never uploaded to any server."] },
+        { a: 1, e: "🥦", s: [3], vi: ["Ăn đa dạng rau xanh, trái cây và giảm đồ ăn quá mặn, quá ngọt hỗ trợ cả giấc ngủ lẫn sức khỏe lâu dài?", "Chuẩn luôn! Dinh dưỡng cân bằng là nền tảng song hành cùng giấc ngủ và khám định kỳ."], en: ["Eating plenty of veggies, fruits, and less salt/sugar supports both sleep and long-term health?", "Absolutely! Balanced nutrition goes hand in hand with good sleep and routine checkups."] },
+        { a: 1, e: "🚶", s: [3], vi: ["WHO khuyến nghị người trưởng thành nên vận động thể chất ít nhất 150 phút cường độ vừa mỗi tuần?", "Chính xác! Chỉ cần khoảng 20–30 phút đi bộ nhanh, đạp xe hay thể thao mỗi ngày là đạt chuẩn rồi."], en: ["The WHO recommends at least 150 minutes of moderate physical activity per week for adults?", "Correct! Just 20–30 minutes of brisk walking, cycling, or sports a day gets you there."] },
+        { a: 0, e: "💊", s: [3], vi: ["Thấy bạn cùng phòng uống thực phẩm chức năng nào tốt là mình cứ mua uống theo mà không cần hỏi bác sĩ?", "Cẩn thận nha! Mỗi cơ thể có nhu cầu khác nhau; dùng sai liều hoặc không đúng nhu cầu có thể gây hại cho gan, thận."], en: ["If a supplement works for your roommate, it's automatically safe and right for you too?", "Be careful! Everyone's body is different; unnecessary supplements can strain your liver or kidneys."] },
+        { a: 1, e: "💧", s: [3], vi: ["Uống đủ nước mỗi ngày giúp giảm mệt mỏi, đau đầu và tăng khả năng tập trung học tập?", "Đúng rồi! Ngay cả mất nước nhẹ cũng có thể làm bạn uể oải và khó tập trung vào bài giảng."], en: ["Staying hydrated throughout the day helps prevent fatigue, headaches, and brain fog?", "Yes! Even mild dehydration can leave you sluggish and unfocused in class."] },
+        { a: 1, e: "🌍", s: [3], vi: ["Chủ động theo dõi giấc ngủ và nhắc bạn bè khám sức khỏe là cách sinh viên đóng góp thiết thực cho SDG 3?", "Quá tuyệt vời! Những thói quen nhỏ lan tỏa trong cộng đồng sinh viên tạo nên thay đổi tích cực rất lớn."], en: ["Tracking sleep and encouraging friends to get checkups is a real way students support SDG 3?", "Wonderful! Small healthy habits shared across student communities create lasting impact."] },
+        { a: 0, e: "🩻", s: [3], vi: ["Khám sức khỏe định kỳ lúc nào cũng cực kỳ đắt đỏ, sinh viên chắc chắn không kham nổi?", "Không hẳn đâu nha! Gói khám tổng quát cơ bản tại phòng y tế trường, trạm y tế hoặc bệnh viện công rất vừa túi tiền sinh viên."], en: ["Routine health checkups are always too expensive for students to afford?", "Not true! Basic checkups at campus clinics, local health stations, or public hospitals are quite affordable."] },
+        { a: 1, e: "🧘", s: [3], vi: ["Nghỉ giải lao 5 phút sau mỗi 45–50 phút học giúp mắt và não bớt quá tải?", "Đúng rồi! Áp dụng quy tắc 20-20-20 cho mắt và đứng dậy vươn vai giúp bạn học bền sức hơn nhiều."], en: ["Taking a 5-minute break every 45–50 minutes of studying prevents eye and brain overload?", "Yes! Resting your eyes and stretching briefly keeps you sharper all day."] },
+        { a: 1, e: "🌟", s: [0, 3], vi: ["Ngủ đủ mỗi đêm kết hợp khám sức khỏe đều đặn là hai thói quen đơn giản nhưng bảo vệ tương lai của bạn rất tốt?", "Chuẩn 100%! 'Ngủ Đủ, Khám Đều' chính là món quà thiết thực nhất bạn có thể tự tặng cho bản thân ngay từ thời sinh viên!"], en: ["Sleeping enough each night plus regular checkups are two simple habits that strongly protect your future?", "100% true! 'Sleep Well, Check Often' is one of the best gifts you can give yourself as a student!"] }
+      ];
+
+      var DECK_SIZE = 5;
+      var CHECK_EMOJIS = ["🕰️", "🌃", "😮‍💨", "🥱", "📱", "☕"];
+      var QUAL_EMOJIS = ["😫", "🥱", "😐", "🙂", "🤩"];
+
+      var T = {
+        vi: {
+          title: "Ngủ Đủ, Khám Đều",
+          sub: "Ghi giấc ngủ mỗi sáng. Nhớ khám sức khỏe mỗi năm. 🌙✨",
+          navLog: "Nhật ký",
+          navStats: "7 ngày",
+          navQuiz: "Quiz bài",
+          navCheck: "Tự kiểm tra",
+          navCu: "Khám định kỳ",
+          logH: "Chào buổi sáng! Đêm qua bạn ngủ thế nào? ☀️",
+          streak0: "Chưa có chuỗi ngày nào nè. Ghi đêm đầu tiên để mở khóa chuỗi nhé! ✨",
+          streakN: "Chuỗi ghi nhật ký: {n} ngày liền! (Bỏ lỡ 1 ngày vẫn không đứt chuỗi đâu nha)",
+          m3: " 🌱 Tuyệt vời! Mốc 3 ngày — thói quen tốt đang nảy mầm rồi đó!",
+          m7: " 🌟 Quá đỉnh! Trọn vẹn 1 tuần chăm sóc giấc ngủ rồi nè!",
+          m14: " 🏆 Đỉnh của chóp! 14 ngày kiên trì, bạn là hình mẫu sống khỏe đó!",
+          date: "📅 Ngày thức dậy",
+          bed: "🌙 Giờ đi ngủ",
+          wake: "⏰ Giờ thức dậy",
+          qual: "✨ Chất lượng giấc ngủ đêm qua",
+          qualLabels: ["Rất tệ", "Hơi mệt", "Tạm ổn", "Ngon giấc", "Cực đã!"],
+          q1: "😫 Rất tệ",
+          q5: "🤩 Cực đã!",
+          dur: "⏱️ Tổng thời gian ngủ",
+          h: " giờ ",
+          m: " phút",
+          save: "💾 Lưu nhật ký sáng nay",
+          saved: "Đã lưu ngon lành! Cảm ơn bạn đã lắng nghe cơ thể mình nhé 💚",
+          needq: "Ơ kìa, chọn một biểu cảm chất lượng giấc ngủ trước khi lưu nha! 😊",
+          insHigh: "🎉 Đỉnh quá! Bạn ngủ đủ {h} giờ, đạt chuẩn 7 giờ vàng rồi! Giữ phong độ đều đặn nhé!",
+          insMid: "🌙 Bạn ngủ {h} giờ, hơi thiếu một xíu so với mốc 7 giờ. Tối nay thử tắt đèn sớm hơn 30 phút xem sao nha!",
+          insLow: "💛 Thương quá, đêm qua bạn chỉ ngủ có {h} giờ thôi.",
+          insRun: " Đây đã là đêm thứ {n} liên tiếp bạn ngủ dưới 6 giờ rồi đó! Đừng ép bản thân quá nhé, nếu kéo dài hãy làm bài Tự kiểm tra để hiểu cơ thể hơn nha.",
+          insTry: " Hôm nay cố gắng thu xếp ngủ sớm một chút để nạp lại năng lượng nhé!",
+          tip: "💡 Mẹo nhỏ cho tối nay: ",
+          tips: [
+            "📱 cất điện thoại ra xa giường 30 phút trước khi ngủ để mắt và não được nghỉ ngơi.",
+            "☕ tránh cà phê, trà đặc hay nước tăng lực sau 15 giờ chiều nha.",
+            "🌬️ giữ phòng ngủ tối, yên tĩnh và mát mẻ một chút sẽ dễ chìm vào giấc ngủ hơn.",
+            "🕰️ giữ giờ đi ngủ và thức dậy đều đặn, kể cả cuối tuần để đồng hồ sinh học không bị rối."
+          ],
+          kpiAvg: "TB giờ / đêm",
+          kpiDays: "Đêm đã ghi",
+          kpiStreak: "Chuỗi ngày",
+          weekH: "📊 Nhìn lại 7 ngày gần nhất",
+          avg: "Trung bình bạn ngủ ",
+          perNight: " giờ mỗi đêm. ",
+          none: "Chưa có dữ liệu nào cả 🌱 Hãy qua mục Nhật ký ghi đêm đầu tiên để biểu đồ hiện hình nhé!",
+          goal: "📏 Đường nét đứt là mốc 7 giờ ngủ khuyến nghị cho người trưởng thành.",
+          low: "💛 Tuần này bạn ngủ hơi thiếu rồi đó! Thử đi ngủ sớm hơn 30 phút và cất điện thoại trước giờ ngủ nhé. Nếu tình trạng kéo dài, hãy ghé mục Tự kiểm tra nha.",
+          ok: "🌟 Giấc ngủ tuần này ổn áp lắm luôn! Tiếp tục giữ nhịp sinh học đều đặn này nhé!",
+          shareH: "✨ Chia sẻ tóm tắt tuần",
+          shareTxt: "🌙 Tuần này mình ngủ trung bình {a} giờ/đêm và chăm chỉ ghi nhật ký {n}/7 ngày! Hội bạn thân tuần này ngủ nghê sao rồi? 😴✨ #NguDuKhamDeu #SDG3",
+          shareNone: "Ghi ít nhất 1 đêm để tạo tấm thẻ tóm tắt tuần đi khoe bạn bè nha! 🌙",
+          copy: "📋 Sao chép",
+          copied: "Đã copy! Gửi khoe hội bạn thân ngay thôi ✨",
+          copyFail: "Bạn hãy bôi đen đoạn chữ trên và sao chép thủ công nhé.",
+          quizH: "🃏 Quiz: Hiểu về giấc ngủ",
+          quizNote: "Kho 100 câu Đúng/Sai — mỗi lượt rút ngẫu nhiên 5 lá bài! Chơi khi bắt đầu và chơi lại sau 7 ngày để xem mình lên trình bao nhiêu nhé!",
+          quizNone: "Chưa làm bài đo",
+          qPre: "Trước: ",
+          qPost: " | Sau: ",
+          cardOf: "Lá bài {i} / 5",
+          tr: "✅ Đúng",
+          fa: "❌ Sai",
+          resOk: "🎉 Chuẩn không cần chỉnh!",
+          resBad: "💡 Ôi tiếc quá, suýt đúng rồi!",
+          correctIs: " — Đáp án: ",
+          sourceLbl: "📚 Nguồn bài báo uy tín để đọc thêm:",
+          swipeHint: "👈 Vuốt trái hoặc phải để sang lá bài tiếp theo 👉",
+          prevCard: "← Lá trước",
+          nextCard: "Lá tiếp theo →",
+          finishCard: "Xem tổng kết 🎉",
+          quizSumTitle: "Hoàn thành xuất sắc! Điểm của bạn: {s}/5.",
+          quizSumHigh: "🏆 Quá đỉnh! Bạn đúng là chuyên gia chăm sóc sức khỏe sinh viên rồi!",
+          quizSumMid: "🌟 Khá tốt luôn! Ghi nhớ thêm vài bí kíp nhỏ là chuẩn không cần chỉnh!",
+          quizSumLow: "🌱 Không sao cả, giờ bạn đã bỏ túi thêm 5 kiến thức siêu hữu ích rồi đó!",
+          quizRetry: "🎲 Rút 5 lá bài ngẫu nhiên mới",
+          checkH: "🩺 Tự kiểm tra giấc ngủ",
+          checkNote: "Trả lời thật lòng theo 2 tuần gần đây nhé. Đây chỉ là công cụ tự soi chiếu, không phải chẩn đoán y khoa đâu nha.",
+          yes: "Có",
+          no: "Không",
+          seeRes: "🔍 Xem kết quả ngay",
+          all: "Bạn trả lời nốt cho đủ 6 câu rồi mình xem kết quả nha! 😊",
+          r0: "🌿 Ít dấu hiệu đáng lo lắm! Bạn đang giữ nếp ngủ khá tốt đó, tiếp tục phát huy nha!",
+          r1: "🌤️ Có vài dấu hiệu nhỏ cần để ý nè. Thử điều chỉnh nhẹ thói quen trước giờ ngủ và theo dõi thêm 1–2 tuần xem có êm hơn không nhé!",
+          r2: "💛 Có khá nhiều dấu hiệu cho thấy giấc ngủ của bạn đang kêu cứu. Bạn nên đặt lịch khám hoặc ghé phòng y tế trường để được bác sĩ tư vấn kỹ hơn nhé!",
+          snore: " 🩺 Lưu ý nhỏ: Ngáy to hoặc có lúc ngừng thở khi ngủ rất nên được bác sĩ kiểm tra trực tiếp cho yên tâm nha.",
+          qs: [
+            "Bạn có hay phải trằn trọc hơn 30 phút mới ngủ được, từ 3 đêm mỗi tuần trở lên không?",
+            "Bạn có hay giật mình thức giấc giữa đêm rồi khó ngủ lại không?",
+            "Bạn có ngáy to hoặc từng có người bảo bạn ngừng thở khi ngủ không?",
+            "Dù đã ngủ đủ giờ nhưng ban ngày bạn vẫn thấy buồn ngủ, khó tập trung học tập không?",
+            "Bạn có thói quen lướt điện thoại trong vòng 30 phút trước khi ngủ không?",
+            "Bạn có hay uống cà phê, trà đặc hoặc nước tăng lực sau 15 giờ chiều không?"
+          ],
+          cuH: "🏥 Khám sức khỏe định kỳ",
+          cuLast: "📅 Lần khám gần nhất của bạn",
+          cuEvery: "🔔 Nhắc mình lại sau",
+          mo: " tháng",
+          cuSave: "💾 Lưu lịch khám",
+          cuNone: "📅 Bạn chưa nhập ngày khám nè. Nếu lâu rồi chưa đi kiểm tra tổng quát, tranh thủ đặt lịch trong tháng này để yên tâm học tập nha!",
+          cuOver: "🚨 Đã quá hạn khám {d} ngày rồi đó! Đừng trì hoãn nữa, đặt lịch đi khám sớm để chăm sóc bản thân nhé!",
+          cuSoon: "⏰ Sắp đến hẹn rồi! Chỉ còn {d} ngày nữa là tới lịch khám định kỳ (ngày {x}). Chuẩn bị sắp xếp thời gian nha!",
+          cuOk: "🌿 Tuyệt vời! Lần khám tiếp theo của bạn là ngày {x} (còn {d} ngày nữa). Cứ yên tâm học tốt và ngủ đủ nhé!",
+          cuWhere: "📍 Gợi ý nơi khám: phòng y tế của trường, trạm y tế phường, hoặc bệnh viện, phòng khám bạn tin tưởng.",
+          cuNote: "💡 Nhắc nhẹ: Trang web này chỉ nhắc khi bạn mở lên thôi, nên hãy lưu ngày đến hạn vào lịch điện thoại cho chắc ăn nhé!",
+          priv: "🔒 Dữ liệu chỉ lưu riêng trên thiết bị này và không gửi đi đâu cả. Công cụ này giúp bạn tự theo dõi, không thay thế tư vấn của bác sĩ.",
+          credit: "🌍 Dự án môn Kỹ năng công dân toàn cầu, hướng tới SDG 3: Sức khỏe và có cuộc sống tốt.",
+          reset: "🗑️ Xóa toàn bộ dữ liệu",
+          reset2: "⚠️ Bấm lần nữa để xóa sạch"
+        },
+        en: {
+          title: "Sleep Well, Check Often",
+          sub: "Log your sleep each morning. Remember your yearly checkup. 🌙✨",
+          navLog: "Log",
+          navStats: "7 Days",
+          navQuiz: "Quiz",
+          navCheck: "Self-check",
+          navCu: "Checkup",
+          logH: "Good morning! How did you sleep last night? ☀️",
+          streak0: "No streak yet. Log your first night to kick off your healthy habit! ✨",
+          streakN: "Logging streak: {n} days strong! (Missing 1 day won't break it)",
+          m3: " 🌱 Awesome! 3-day milestone — a great habit is blooming!",
+          m7: " 🌟 Amazing! A full week of caring for your sleep!",
+          m14: " 🏆 Unstoppable! 14 days of consistency — you're a wellness role model!",
+          date: "📅 Wake-up date",
+          bed: "🌙 Bedtime",
+          wake: "⏰ Wake time",
+          qual: "✨ Last night's sleep quality",
+          qualLabels: ["Very poor", "Tired", "Okay", "Restful", "Amazing!"],
+          q1: "😫 Very poor",
+          q5: "🤩 Amazing!",
+          dur: "⏱️ Total sleep time",
+          h: " h ",
+          m: " min",
+          save: "💾 Save morning log",
+          saved: "Saved! Thank you for checking in with your body today 💚",
+          needq: "Oops! Please pick a sleep quality emoji before saving 😊",
+          insHigh: "🎉 Well done! You slept {h} hours, hitting the golden 7-hour mark! Keep that rhythm going!",
+          insMid: "🌙 You slept {h} hours — just a bit shy of 7 hours. Try winding down 30 minutes earlier tonight!",
+          insLow: "💛 Hang in there — you only got {h} hours of sleep last night.",
+          insRun: " That's {n} nights in a row under 6 hours! Be gentle with yourself; if this keeps up, try the Self-check tab.",
+          insTry: " Try to sneak in an earlier bedtime tonight to recharge!",
+          tip: "💡 Tonight's little tip: ",
+          tips: [
+            "📱 park your phone away from bed 30 minutes before sleep so your mind can unwind.",
+            "☕ skip coffee, strong tea, or energy drinks after 3 pm.",
+            "🌬️ keep your room dark, quiet, and slightly cool for deeper rest.",
+            "🕰️ stick to the same bedtime and wake time, even on weekends."
+          ],
+          kpiAvg: "Avg hrs / night",
+          kpiDays: "Nights logged",
+          kpiStreak: "Day streak",
+          weekH: "📊 Your last 7 days",
+          avg: "You averaged ",
+          perNight: " hours a night. ",
+          none: "No entries yet 🌱 Head to the Log tab to record your first night and watch your chart come alive!",
+          goal: "📏 The dashed line marks the recommended 7 hours of sleep for adults.",
+          low: "💛 You're running a bit short on sleep this week! Try going to bed 30 minutes earlier and putting your phone away. If it continues, try the Self-check.",
+          ok: "🌟 Your sleep looks wonderfully steady this week! Keep up the great routine!",
+          shareH: "✨ Share your weekly summary",
+          shareTxt: "🌙 This week I averaged {a} hours of sleep a night and logged {n}/7 days! How are you sleeping? 😴✨ #SleepWellCheckOften #SDG3",
+          shareNone: "Log at least 1 night to unlock your weekly share card! 🌙",
+          copy: "📋 Copy",
+          copied: "Copied! Share it with your friends ✨",
+          copyFail: "Please select the text above and copy it manually.",
+          quizH: "🃏 Quiz: Sleep & Checkup Smarts",
+          quizNote: "100-question True/False bank — 5 random cards each round! Play at the start and again after 7 days to see how much you've leveled up!",
+          quizNone: "Not taken yet",
+          qPre: "Before: ",
+          qPost: " | After: ",
+          cardOf: "Card {i} / 5",
+          tr: "✅ True",
+          fa: "❌ False",
+          resOk: "🎉 Spot on!",
+          resBad: "💡 Almost had it!",
+          correctIs: " — Answer: ",
+          sourceLbl: "📚 Trusted sources to read more:",
+          swipeHint: "👈 Swipe left or right for the next card 👉",
+          prevCard: "← Previous",
+          nextCard: "Next card →",
+          finishCard: "See summary 🎉",
+          quizSumTitle: "Nicely done! Your score: {s}/5.",
+          quizSumHigh: "🏆 Superstar! You really know your student wellness facts!",
+          quizSumMid: "🌟 Great job! A few small takeaways and you're golden!",
+          quizSumLow: "🌱 No worries at all — now you've got 5 super handy facts in your pocket!",
+          quizRetry: "🎲 Deal 5 new random cards",
+          checkH: "🩺 Sleep self-check",
+          checkNote: "Answer honestly based on the past 2 weeks. This is a reflection tool, not a medical diagnosis.",
+          yes: "Yes",
+          no: "No",
+          seeRes: "🔍 See my result",
+          all: "Please answer all 6 questions so we can show your result! 😊",
+          r0: "🌿 Very few warning signs! You're keeping a healthy sleep rhythm — keep it up!",
+          r1: "🌤️ A few gentle signs to watch. Try tweaking your pre-bed routine and track for another 1–2 weeks!",
+          r2: "💛 Several signs suggest your sleep needs some love. Consider booking a visit or consultation at your campus clinic or with a doctor!",
+          snore: " 🩺 Quick note: Loud snoring or breathing pauses during sleep should be checked by a doctor to be safe.",
+          qs: [
+            "Do you lie awake for more than 30 minutes before falling asleep, 3+ nights a week?",
+            "Do you often wake up in the middle of the night and struggle to fall back asleep?",
+            "Do you snore loudly, or has someone said you stop breathing during sleep?",
+            "Even after sleeping enough hours, do you still feel sleepy or unfocused during the day?",
+            "Do you usually scroll on your phone within 30 minutes before bed?",
+            "Do you drink coffee, strong tea, or energy drinks after 3 pm?"
+          ],
+          cuH: "🏥 Routine health checkup",
+          cuLast: "📅 Your last checkup",
+          cuEvery: "🔔 Remind me again after",
+          mo: " months",
+          cuSave: "💾 Save checkup date",
+          cuNone: "📅 No date entered yet. If it's been a while since your last checkup, consider booking one this month for peace of mind!",
+          cuOver: "🚨 Your checkup is {d} days overdue! Don't put it off — book a visit soon to take care of yourself!",
+          cuSoon: "⏰ Coming up soon! Only {d} days left until your next checkup (on {x}). Time to plan ahead!",
+          cuOk: "🌿 All set! Your next checkup is on {x} ({d} days left). Keep studying smart and sleeping well!",
+          cuWhere: "📍 Where to go: your campus clinic, a local health station, or any hospital or clinic you trust.",
+          cuNote: "💡 Friendly reminder: This offline page only reminds you when open, so add your due date to your phone calendar too!",
+          priv: "🔒 Your data stays privately on this device and is never sent anywhere. This tool supports self-tracking and does not replace medical advice.",
+          credit: "🌍 Global Citizenship Skills course project, supporting SDG 3: Good Health and Well-Being.",
+          reset: "🗑️ Delete all data",
+          reset2: "⚠️ Tap again to delete all"
+        }
+      };
+
+      /* ========================================================================
+         2. TRẠNG THÁI ỨNG DỤNG & LƯU TRỮ LOCALSTORAGE AN TOÀN
+         ======================================================================== */
+      var KEY = "nddk-v2";
+      var lang = "vi";
+      var S = { logs: {}, ans: [], last: "", every: 12, pre: null, post: null };
+      var pendReset = null;
+
+      // Trạng thái bộ bài Quiz hiện tại (rút ngẫu nhiên 5 lá từ 100 câu)
+      var qDeck = [];
+      var qIdx = 0;
+      var qAns = [null, null, null, null, null];
+      var qDone = false;
+      var isAnimating = false;
+
+      // Rút ngẫu nhiên 5 câu hỏi không trùng lặp từ kho 100 câu (tránh trùng bộ vừa chơi)
+      function dealRandomDeck() {
+        var pool = [];
+        for (var i = 0; i < QUIZ_BANK.length; i++) {
+          if (qDeck.indexOf(i) === -1) {
+            pool.push(i);
+          }
+        }
+        if (pool.length < DECK_SIZE) {
+          pool = [];
+          for (var j = 0; j < QUIZ_BANK.length; j++) pool.push(j);
+        }
+        // Xáo trộn Fisher-Yates
+        for (var k = pool.length - 1; k > 0; k--) {
+          var r = Math.floor(Math.random() * (k + 1));
+          var tmp = pool[k];
+          pool[k] = pool[r];
+          pool[r] = tmp;
+        }
+        qDeck = pool.slice(0, DECK_SIZE);
+        qIdx = 0;
+        qAns = [null, null, null, null, null];
+        qDone = false;
+      }
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function t(k) {
+        return T[lang][k];
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(KEY) || localStorage.getItem("nddk-v1");
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              S.logs = parsed.logs && typeof parsed.logs === "object" ? parsed.logs : {};
+              S.ans = Array.isArray(parsed.ans) ? parsed.ans : [];
+              S.last = typeof parsed.last === "string" ? parsed.last : "";
+              S.every = parsed.every ? Number(parsed.every) : 12;
+              S.pre = parsed.pre || null;
+              S.post = parsed.post || null;
+            }
+          }
+          var savedLang = localStorage.getItem(KEY + "-l") || localStorage.getItem("nddk-v1-l");
+          if (savedLang === "vi" || savedLang === "en") {
+            lang = savedLang;
+          }
+        } catch (e) {
+          // Tiếp tục chạy bình thường nếu trình duyệt chặn localStorage
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(S));
+        } catch (e) {
+          // Bỏ qua nếu localStorage bị chặn
+        }
+      }
+
+      function saveLang() {
+        try {
+          localStorage.setItem(KEY + "-l", lang);
+        } catch (e) {
+          // Bỏ qua nếu localStorage bị chặn
+        }
+      }
+
+      /* ========================================================================
+         3. HÀM TIỆN ÍCH NGÀY GIỜ
+         ======================================================================== */
+      function ymd(d) {
+        var m = d.getMonth() + 1;
+        var day = d.getDate();
+        return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+      }
+
+      function fmtDate(s) {
+        var p = s.split("-");
+        if (p.length !== 3) return s;
+        return p[2] + "/" + p[1] + "/" + p[0];
+      }
+
+      function daysAgo(base, n) {
+        return new Date(base.getFullYear(), base.getMonth(), base.getDate() - n);
+      }
+
+      function calcMins() {
+        var b = $("bed").value.split(":");
+        var w = $("wake").value.split(":");
+        if (b.length < 2 || w.length < 2) return null;
+        return ((Number(w[0]) * 60 + Number(w[1])) - (Number(b[0]) * 60 + Number(b[1])) + 1440) % 1440;
+      }
+
+      function calcStreak() {
+        var d = daysAgo(new Date(), 0);
+        var count = 0;
+        var missed = 0;
+        for (var i = 0; i < 400; i++) {
+          if (S.logs[ymd(d)]) {
+            count++;
+            missed = 0;
+          } else {
+            missed++;
+            if (missed >= 2) break;
+          }
+          d = daysAgo(d, 1);
+        }
+        return count;
+      }
+
+      /* ========================================================================
+         4. ĐIỀU HƯỚNG 5 TRANG
+         ======================================================================== */
+      function switchPage(pageId) {
+        var pages = document.querySelectorAll(".page");
+        for (var i = 0; i < pages.length; i++) {
+          pages[i].classList.toggle("active", pages[i].id === "page-" + pageId);
+        }
+        var btns = document.querySelectorAll(".nav-btn");
+        for (var j = 0; j < btns.length; j++) {
+          var isCurrent = btns[j].getAttribute("data-page") === pageId;
+          if (isCurrent) {
+            btns[j].setAttribute("aria-current", "page");
+          } else {
+            btns[j].removeAttribute("aria-current");
+          }
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      /* ========================================================================
+         5. RENDER CÁC TRANG TÍNH NĂNG
+         ======================================================================== */
+      function renderDuration() {
+        var m = calcMins();
+        if (m === null) {
+          $("dur").innerHTML = "";
+          return;
+        }
+        $("dur").innerHTML =
+          '<span>' + t("dur") + '</span>' +
+          '<b>' + Math.floor(m / 60) + t("h") + (m % 60) + t("m") + '</b>';
+      }
+
+      function renderStreak() {
+        var n = calcStreak();
+        var el = $("streak");
+        if (!n) {
+          el.textContent = t("streak0");
+        } else {
+          var milestone = n >= 14 ? t("m14") : (n >= 7 ? t("m7") : (n >= 3 ? t("m3") : ""));
+          el.textContent = t("streakN").replace("{n}", n) + milestone;
+        }
+        $("kpiStreak").textContent = String(n);
+      }
+
+      function renderInsight(m, dateStr) {
+        var el = $("insight");
+        var hrs = (m / 60).toFixed(1);
+        var p = dateStr.split("-");
+        var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        var lowRun = 0;
+
+        while (S.logs[ymd(d)] && S.logs[ymd(d)].m < 360) {
+          lowRun++;
+          d = daysAgo(d, 1);
+        }
+
+        var msg = m >= 420
+          ? t("insHigh")
+          : (m >= 360
+              ? t("insMid")
+              : t("insLow") + (lowRun >= 2 ? t("insRun").replace("{n}", lowRun) : t("insTry")));
+
+        var tipText = t("tips")[new Date().getDate() % t("tips").length];
+        el.textContent = msg.replace("{h}", hrs) + " " + t("tip") + tipText;
+        el.className = m >= 420 ? "note" : "note warm";
+        el.hidden = false;
+      }
+
+      function renderWeek() {
+        var chart = $("chart");
+        var html = "";
+        var total = 0;
+        var count = 0;
+        var now = new Date();
+        var locale = lang === "vi" ? "vi-VN" : "en-US";
+
+        for (var i = 6; i >= 0; i--) {
+          var d = daysAgo(now, i);
+          var entry = S.logs[ymd(d)];
+          var hrs = entry ? entry.m / 60 : 0;
+          if (entry) {
+            total += hrs;
+            count++;
+          }
+          var cls = !entry ? "" : (hrs >= 7 ? "g" : (hrs >= 6 ? "a" : "b"));
+          var pct = Math.min(hrs, 10) * 10;
+          var labelDay = d.toLocaleDateString(locale, { weekday: "short" });
+
+          html +=
+            '<div class="col">' +
+              '<span class="col-val">' + (entry ? hrs.toFixed(1) : "") + '</span>' +
+              '<div class="track">' +
+                '<div class="fill ' + cls + '" style="height:' + (entry ? Math.max(pct, 4) : 4) + '%"></div>' +
+              '</div>' +
+              '<span>' + labelDay + '</span>' +
+            '</div>';
+        }
+
+        chart.innerHTML = html;
+        $("legend").textContent = t("goal");
+
+        var avg = count ? total / count : 0;
+        $("kpiAvg").textContent = count ? avg.toFixed(1) + "h" : "—";
+        $("kpiDays").textContent = count + "/7";
+
+        var note = $("weekNote");
+        if (!count) {
+          note.textContent = t("none");
+          note.className = "note";
+        } else {
+          note.textContent = t("avg") + avg.toFixed(1) + t("perNight") + (avg < 6.5 ? t("low") : t("ok"));
+          note.className = avg < 6.5 ? "note warm" : "note";
+        }
+
+        // Cập nhật hộp chia sẻ
+        var shareTxt = $("shareTxt");
+        var copyBtn = $("copy");
+        $("copyMsg").textContent = "";
+        if (!count) {
+          shareTxt.textContent = t("shareNone");
+          copyBtn.hidden = true;
+        } else {
+          copyBtn.hidden = false;
+          shareTxt.textContent = t("shareTxt").replace("{a}", avg.toFixed(1)).replace("{n}", count);
+        }
+      }
+
+      function renderCheckup() {
+        var out = $("cuRes");
+        var last = S.last;
+        if (!last) {
+          out.textContent = t("cuNone");
+          out.className = "note warm";
+          return;
+        }
+        var p = last.split("-");
+        var nextDate = new Date(Number(p[0]), Number(p[1]) - 1 + Number(S.every), Number(p[2]));
+        var today = new Date();
+        today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+        var diffDays = Math.round((nextDate - today) / 86400000);
+        var formatted = fmtDate(ymd(nextDate));
+
+        var key = diffDays < 0 ? "cuOver" : (diffDays <= 30 ? "cuSoon" : "cuOk");
+        var statusCls = diffDays < 0 ? "over" : (diffDays <= 30 ? "soon" : "ok");
+
+        out.textContent = t(key).replace("{d}", Math.abs(diffDays)).replace("{x}", formatted);
+        out.className = "note status " + statusCls;
+      }
+
+      function buildDynamicInputs() {
+        // 5 nút chọn chất lượng giấc ngủ
+        var checkedQual = document.querySelector('input[name="q"]:checked');
+        var prevQualVal = checkedQual ? checkedQual.value : null;
+
+        var scaleHtml = "";
+        var labels = t("qualLabels");
+        for (var i = 1; i <= 5; i++) {
+          scaleHtml +=
+            '<input type="radio" name="q" id="s' + i + '" value="' + i + '">' +
+            '<label for="s' + i + '" title="' + labels[i - 1] + '" aria-label="' + i + ' - ' + labels[i - 1] + '">' +
+              '<span class="q-ico" aria-hidden="true">' + QUAL_EMOJIS[i - 1] + '</span>' +
+              '<span class="q-num">' + i + '</span>' +
+            '</label>';
+        }
+        $("scale").innerHTML = scaleHtml;
+        if (prevQualVal) {
+          var elQ = $("s" + prevQualVal);
+          if (elQ) elQ.checked = true;
+        }
+
+        // 6 câu Tự kiểm tra giấc ngủ
+        var qHtml = "";
+        t("qs").forEach(function (question, idx) {
+          qHtml +=
+            '<div class="q">' +
+              '<p>' + CHECK_EMOJIS[idx] + ' ' + (idx + 1) + '. ' + question + '</p>' +
+              '<div class="yn">' +
+                '<input type="radio" name="a' + idx + '" id="a' + idx + 'y" value="1">' +
+                '<label for="a' + idx + 'y">' + t("yes") + '</label>' +
+                '<input type="radio" name="a' + idx + '" id="a' + idx + 'n" value="0">' +
+                '<label for="a' + idx + 'n">' + t("no") + '</label>' +
+              '</div>' +
+            '</div>';
+        });
+        $("qs").innerHTML = qHtml;
+
+        S.ans.forEach(function (val, idx) {
+          var radio = $("a" + idx + (val ? "y" : "n"));
+          if (radio) radio.checked = true;
+        });
+      }
+
+      /* ========================================================================
+         6. QUIZ LÁ BÀI LẬT 3D & SWIPE TRÁI/PHẢI
+         ======================================================================== */
+      function renderQuizScorePill() {
+        var el = $("quizSt");
+        if (!S.pre) {
+          el.textContent = t("quizNone");
+        } else {
+          el.textContent = t("qPre") + S.pre.s + "/5" + (S.post ? t("qPost") + S.post.s + "/5" : "");
+        }
+      }
+
+      function renderQuizCard() {
+        renderQuizScorePill();
+
+        if (!qDeck.length) {
+          dealRandomDeck();
+        }
+
+        if (qDone) {
+          $("quizPlay").hidden = true;
+          $("quizSummary").hidden = false;
+          $("quizProg").style.width = "100%";
+          renderQuizSummary();
+          return;
+        }
+
+        $("quizPlay").hidden = false;
+        $("quizSummary").hidden = true;
+
+        var total = qDeck.length;
+        var answeredCount = qAns.filter(function (v) { return v !== null; }).length;
+        $("quizProg").style.width = Math.round((answeredCount / total) * 100) + "%";
+
+        var qObj = QUIZ_BANK[qDeck[qIdx]];
+        var item = qObj[lang];
+        var ans = qAns[qIdx];
+        var card = $("flashcard");
+
+        card.classList.remove("dragging", "fly-left", "fly-right");
+        card.style.transform = "";
+        card.style.opacity = "";
+
+        $("cardNum").textContent = t("cardOf").replace("{i}", qIdx + 1) + " • #" + (qDeck[qIdx] + 1);
+        $("cardEmoji").textContent = qObj.e;
+        $("cardQ").textContent = item[0];
+        $("deckGhost").style.display = qIdx < total - 1 ? "block" : "none";
+
+        if (ans !== null) {
+          var isCorrect = ans === qObj.a;
+          var badge = $("cardBadge");
+          var correctWord = qObj.a === 1 ? t("tr") : t("fa");
+          badge.textContent = (isCorrect ? t("resOk") : t("resBad")) + t("correctIs") + correctWord;
+          badge.className = "res-badge " + (isCorrect ? "ok" : "bad");
+
+          $("cardExp").textContent = item[1];
+
+          var linksHtml = "";
+          qObj.s.forEach(function (srcIdx) {
+            var lk = QUIZ_SOURCES[srcIdx];
+            if (!lk) return;
+            var lbl = lang === "vi" ? lk.vi : lk.en;
+            linksHtml +=
+              '<a class="source-link" href="' + lk.url + '" target="_blank" rel="noopener noreferrer">' +
+                '<span>🔗 ' + lbl + '</span>' +
+              '</a>';
+          });
+          $("cardLinks").innerHTML = linksHtml;
+
+          card.classList.add("flipped");
+        } else {
+          card.classList.remove("flipped");
+        }
+
+        $("quizPrev").disabled = qIdx === 0;
+        $("quizNext").disabled = ans === null;
+        $("quizNext").textContent = qIdx === total - 1 ? t("finishCard") : t("nextCard");
+      }
+
+      function renderQuizSummary() {
+        var score = 0;
+        var listHtml = "";
+
+        for (var i = 0; i < qDeck.length; i++) {
+          var qObj = QUIZ_BANK[qDeck[i]];
+          var ok = qAns[i] === qObj.a;
+          if (ok) score++;
+          listHtml +=
+            '<div class="sum-item">' +
+              '<strong class="' + (ok ? "ok-txt" : "bad-txt") + '">' +
+                qObj.e + ' ' + (i + 1) + '. ' + (ok ? t("resOk") : t("resBad")) +
+              '</strong>' +
+              '<div>' + qObj[lang][1] + '</div>' +
+            '</div>';
+        }
+
+        var praise = score >= 4 ? t("quizSumHigh") : (score >= 2 ? t("quizSumMid") : t("quizSumLow"));
+        var head = $("quizSumHead");
+        head.textContent = t("quizSumTitle").replace("{s}", score) + " " + praise;
+        head.className = score >= 4 ? "note status ok" : "note warm";
+        $("quizSumList").innerHTML = listHtml;
+      }
+
+      function finishQuiz() {
+        var score = 0;
+        for (var i = 0; i < qDeck.length; i++) {
+          if (qAns[i] === QUIZ_BANK[qDeck[i]].a) score++;
+        }
+        var record = { s: score, d: ymd(new Date()) };
+        if (!S.pre) {
+          S.pre = record;
+        } else {
+          S.post = record;
+        }
+        saveState();
+        qDone = true;
+        renderQuizCard();
+      }
+
+      function advanceQuizCard(direction) {
+        if (isAnimating || qAns[qIdx] === null) return;
+        isAnimating = true;
+
+        var card = $("flashcard");
+        card.classList.add(direction === "left" ? "fly-left" : "fly-right");
+
+        setTimeout(function () {
+          if (qIdx < qDeck.length - 1) {
+            qIdx++;
+            renderQuizCard();
+          } else {
+            finishQuiz();
+          }
+          isAnimating = false;
+        }, 280);
+      }
+
+      function setupSwipeGestures() {
+        var card = $("flashcard");
+        var startX = 0;
+        var startY = 0;
+        var deltaX = 0;
+        var dragging = false;
+
+        function onStart(clientX, clientY, target) {
+          if (isAnimating || qAns[qIdx] === null) return;
+          if (target && target.closest && target.closest("a, button")) return;
+          startX = clientX;
+          startY = clientY;
+          deltaX = 0;
+          dragging = true;
+          card.classList.add("dragging");
+        }
+
+        function onMove(clientX, clientY) {
+          if (!dragging) return;
+          deltaX = clientX - startX;
+          var deltaY = clientY - startY;
+          if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaX) < 15) {
+            return;
+          }
+          var rot = deltaX * 0.05;
+          card.style.transform = "translateX(" + deltaX + "px) rotate(" + rot + "deg) rotateY(180deg)";
+        }
+
+        function onEnd() {
+          if (!dragging) return;
+          dragging = false;
+          card.classList.remove("dragging");
+          card.style.transform = "";
+
+          if (Math.abs(deltaX) > 75) {
+            advanceQuizCard(deltaX < 0 ? "left" : "right");
+          }
+          deltaX = 0;
+        }
+
+        card.addEventListener("touchstart", function (e) {
+          if (e.touches.length === 1) {
+            onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+          }
+        }, { passive: true });
+
+        card.addEventListener("touchmove", function (e) {
+          if (dragging && e.touches.length === 1) {
+            onMove(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        card.addEventListener("touchend", onEnd);
+        card.addEventListener("touchcancel", onEnd);
+
+        card.addEventListener("mousedown", function (e) {
+          if (e.button === 0) {
+            onStart(e.clientX, e.clientY, e.target);
+          }
+        });
+
+        window.addEventListener("mousemove", function (e) {
+          if (dragging) {
+            onMove(e.clientX, e.clientY);
+          }
+        });
+
+        window.addEventListener("mouseup", onEnd);
+      }
+
+      /* ========================================================================
+         7. ÁP DỤNG NGÔN NGỮ TOÀN TRANG
+         ======================================================================== */
+      function applyLanguage() {
+        document.documentElement.lang = lang;
+        document.title = t("title");
+
+        var i18nNodes = document.querySelectorAll("[data-i]");
+        for (var i = 0; i < i18nNodes.length; i++) {
+          var key = i18nNodes[i].getAttribute("data-i");
+          if (T[lang][key] !== undefined) {
+            i18nNodes[i].textContent = T[lang][key];
+          }
+        }
+
+        var langBtns = document.querySelectorAll("[data-l]");
+        for (var j = 0; j < langBtns.length; j++) {
+          var isCur = langBtns[j].getAttribute("data-l") === lang;
+          langBtns[j].setAttribute("aria-pressed", isCur ? "true" : "false");
+        }
+
+        var opts = $("every").options;
+        for (var k = 0; k < opts.length; k++) {
+          opts[k].textContent = opts[k].value + t("mo");
+        }
+
+        $("reset").textContent = pendReset ? t("reset2") : t("reset");
+        $("msg").textContent = "";
+        $("res").hidden = true;
+        $("insight").hidden = true;
+
+        buildDynamicInputs();
+        renderDuration();
+        renderStreak();
+        renderWeek();
+        renderCheckup();
+        renderQuizCard();
+      }
+
+      /* ========================================================================
+         8. KHỞI TẠO & GẮN SỰ KIỆN
+         ======================================================================== */
+      function init() {
+        loadState();
+        dealRandomDeck();
+
+        $("d").value = ymd(new Date());
+        $("last").value = S.last || "";
+        $("every").value = String(S.every || 12);
+
+        applyLanguage();
+        setupSwipeGestures();
+
+        // Chuyển trang qua menu
+        var navBtns = document.querySelectorAll(".nav-btn");
+        for (var i = 0; i < navBtns.length; i++) {
+          navBtns[i].addEventListener("click", function () {
+            switchPage(this.getAttribute("data-page"));
+          });
+        }
+
+        // Chuyển ngôn ngữ
+        var langBtns = document.querySelectorAll("[data-l]");
+        for (var j = 0; j < langBtns.length; j++) {
+          langBtns[j].addEventListener("click", function () {
+            lang = this.getAttribute("data-l");
+            saveLang();
+            applyLanguage();
+          });
+        }
+
+        // Tính tự động thời gian ngủ
+        $("bed").addEventListener("input", renderDuration);
+        $("wake").addEventListener("input", renderDuration);
+
+        // Lưu nhật ký giấc ngủ
+        $("save").addEventListener("click", function () {
+          var msg = $("msg");
+          var chosen = document.querySelector('input[name="q"]:checked');
+          var mm = calcMins();
+          var dateVal = $("d").value;
+
+          if (!chosen || mm === null || !dateVal) {
+            msg.textContent = t("needq");
+            msg.className = "msg err";
+            return;
+          }
+
+          S.logs[dateVal] = { m: mm, q: Number(chosen.value) };
+          saveState();
+
+          msg.textContent = t("saved");
+          msg.className = "msg";
+
+          renderStreak();
+          renderWeek();
+          renderInsight(mm, dateVal);
+        });
+
+        // Sao chép tóm tắt tuần (tương thích cả iFrame)
+        $("copy").addEventListener("click", function () {
+          var textEl = $("shareTxt");
+          var copyMsg = $("copyMsg");
+
+          function fallbackCopy() {
+            var ta = document.createElement("textarea");
+            ta.value = textEl.textContent;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try {
+              ok = document.execCommand("copy");
+            } catch (e) {
+              ok = false;
+            }
+            document.body.removeChild(ta);
+            copyMsg.textContent = ok ? t("copied") : t("copyFail");
+            copyMsg.className = ok ? "msg" : "msg err";
+          }
+
+          fallbackCopy();
+        });
+
+        // Nút trả lời Quiz (Đúng / Sai)
+        $("btnTrue").addEventListener("click", function () {
+          if (isAnimating) return;
+          qAns[qIdx] = 1;
+          renderQuizCard();
+        });
+
+        $("btnFalse").addEventListener("click", function () {
+          if (isAnimating) return;
+          qAns[qIdx] = 0;
+          renderQuizCard();
+        });
+
+        $("quizPrev").addEventListener("click", function () {
+          if (isAnimating || qIdx === 0) return;
+          qIdx--;
+          renderQuizCard();
+        });
+
+        $("quizNext").addEventListener("click", function () {
+          advanceQuizCard("left");
+        });
+
+        $("quizRetry").addEventListener("click", function () {
+          dealRandomDeck();
+          renderQuizCard();
+        });
+
+        // Xem kết quả Tự kiểm tra giấc ngủ
+        $("seeRes").addEventListener("click", function () {
+          var resEl = $("res");
+          var answers = [];
+          for (var k = 0; k < 6; k++) {
+            var checked = document.querySelector('input[name="a' + k + '"]:checked');
+            if (!checked) {
+              resEl.textContent = t("all");
+              resEl.className = "note";
+              resEl.hidden = false;
+              return;
+            }
+            answers.push(Number(checked.value));
+          }
+
+          S.ans = answers;
+          saveState();
+
+          var score = answers.reduce(function (acc, v) { return acc + v; }, 0);
+          var key = score >= 4 ? "r2" : (score >= 2 ? "r1" : "r0");
+          resEl.textContent = t(key) + (answers[2] ? t("snore") : "");
+          resEl.className = key === "r0" ? "note status ok" : "note warm";
+          resEl.hidden = false;
+        });
+
+        // Lưu lịch khám sức khỏe định kỳ
+        $("cuSave").addEventListener("click", function () {
+          S.last = $("last").value;
+          S.every = Number($("every").value);
+          saveState();
+          renderCheckup();
+        });
+
+        $("every").addEventListener("change", function () {
+          S.every = Number($("every").value);
+          saveState();
+          renderCheckup();
+        });
+
+        // Xóa toàn bộ dữ liệu với xác nhận 2 bước (4 giây tự hoàn lại)
+        $("reset").addEventListener("click", function () {
+          var btn = $("reset");
+          if (pendReset) {
+            clearTimeout(pendReset);
+            pendReset = null;
+            btn.classList.remove("confirming");
+            try {
+              localStorage.removeItem(KEY);
+              localStorage.removeItem("nddk-v1");
+            } catch (e) {
+              // Bỏ qua nếu localStorage bị chặn
+            }
+            S = { logs: {}, ans: [], last: "", every: 12, pre: null, post: null };
+            dealRandomDeck();
+            $("last").value = "";
+            $("every").value = "12";
+            applyLanguage();
+            return;
+          }
+
+          btn.textContent = t("reset2");
+          btn.classList.add("confirming");
+          pendReset = setTimeout(function () {
+            pendReset = null;
+            btn.classList.remove("confirming");
+            btn.textContent = t("reset");
+          }, 4000);
+        });
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
